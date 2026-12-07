@@ -1,15 +1,15 @@
-# 第3章：C# アーキテクチャ別プレイブック（ASP.NET MVC / WPF / 共通DB基盤のファイル指名パターンと重点検証観点）
+# 第3章：アーキテクチャ別プレイブック（ASP.NET MVC / WPF / Spring Boot / 共通DB基盤のファイル指名パターンと重点検証観点）
 
 > **本章のゴール**
-> 制約環境（Web版 Microsoft 365 Copilot Chat［職場アカウント / Think Deeperモード］のみ利用可）において、国内SI現場に多い **ASP.NET MVC（.NET Framework 4.x / ASP.NET Core MVC 混在）** と **WPF（コードビハインド主体レガシー〜MVVM混在）**、および **社内独自DB基盤** のコードから「AIが誤判定せず原因・不整合を正確に突き止められる **5〜8ファイルの指名パターン** と **アーキテクチャ別の重点検証観点**」を習得する。
+> 制約環境（Web版 Microsoft 365 Copilot Chat［職場アカウント / Think Deeperモード］のみ利用可）において、国内SI現場に多い **ASP.NET MVC（.NET Framework 4.x / ASP.NET Core MVC 混在）**、**WPF（コードビハインド主体レガシー〜MVVM混在）**、**Java / Spring Boot（Spring MVC + Thymeleaf + MyBatis）**、および **共通DB基盤** のコードから「AIが誤判定せず原因・不整合を正確に突き止められる **5〜8ファイルの指名パターン** と **アーキテクチャ別の重点検証観点**」を習得する。
 
 ---
 
-## 1. なぜC#レガシー／ハイブリッド現場では「画面ファイル単体添付」で誤判定が起きるのか
+## 1. なぜレガシー／ハイブリッド現場では「画面ファイル単体添付」で誤判定が起きるのか
 
-Web版 M365 Copilot Chat を使って単体テスト検証や不具合調査を行う際、最も多く起きる失敗が **「`ShipmentController.cs` だけ」「`StockAllocationViewModel.cs` だけ」といった画面ファイル単体での添付** である。
+Web版 M365 Copilot Chat を使って設計書精査・単体テスト検証・不具合調査を行う際、最も多く起きる失敗が **「`ShipmentController.cs` だけ」「`StockAllocationViewModel.cs` だけ」「`PurchaseOrderController.java` だけ」といった画面ファイル単体での添付** である。
 
-日本のエンタープライズ・SI開発のC#資産は、教科書的なクリーンアーキテクチャや純粋なMVVMになっているケースの方が稀であり、実態は以下のような**暗黙の配線（Implicit Wiring）**が複数ファイルにまたがって絡み合っている。
+日本のエンタープライズ・SI開発の業務システム資産は、教科書的なクリーンアーキテクチャや純粋なMVVMになっているケースの方が稀であり、実態は以下のような**暗黙の配線（Implicit Wiring）**が複数ファイルにまたがって絡み合っている。
 
 ```mermaid
 flowchart LR
@@ -37,11 +37,24 @@ flowchart LR
         W_VM -.継承.-> W_BASE
     end
 
-    subgraph COMMON["共通バックエンド層（MVC / WPF 共通の罠）"]
-        C_LOGIC["Logics/*Logic.cs\n(DIなし new Dao / 業務計算・パース)"]
-        C_DAO["Dao/*Dao.cs\n(StringBuilder動的SQL / DataTable / DBNull)"]
-        C_DB["Common/DbManager.cs または DbExecutor.cs\n(暗黙トランザクション / 例外握りつぶし)"]
-        C_RES["Resources/*.resx ・ *.config ・ *.sql\n(文言ID / 閾値 / ストアド内部仕様)"]
+    subgraph BOOT["Spring Boot（ProcureFlow.Boot 構成例）"]
+        S_HTML["templates/purchase/entry.html\n(Thymeleaf th:field / hidden / disabled)"]
+        S_JS["static/js/purchase-entry.js\n(独自JS検証 / Ajax通信)"]
+        S_FORM["form/PurchaseOrderForm.java\n(Bean Validation / BigDecimal変換前入力)"]
+        S_CTRL["controller/PurchaseOrderController.java\n(BindingResult / Model再設定)"]
+        S_SVC["service/PurchaseOrderService.java\n(@Transactional / 業務ルール)"]
+        S_MAP["mapper/PurchaseOrderMapper.java\n＋ PurchaseOrderMapper.xml (OGNL動的SQL)"]
+        S_HTML --> S_JS
+        S_HTML --> S_CTRL
+        S_FORM --> S_CTRL
+        S_CTRL --> S_SVC --> S_MAP
+    end
+
+    subgraph COMMON["共通バックエンド・設定層（全スタック共通の罠）"]
+        C_LOGIC["Logic / Service\n(業務計算・境界値・Shift-JIS混在)"]
+        C_DAO["Dao / Mapper.xml\n(動的SQL / DataRow DBNull / OGNL)"]
+        C_DB["DbManager / DbExecutor / @Transactional\n(暗黙トランザクション / ロールバック漏れ)"]
+        C_RES["Messages.resx / messages.properties / .config / .yml\n(文言ID / 閾値 / DBパスワードマスク対象)"]
         C_LOGIC --> C_DAO --> C_DB
         C_DAO -.参照.-> C_RES
     end
@@ -49,44 +62,47 @@ flowchart LR
     M_CTRL --> C_LOGIC
     W_VM --> C_LOGIC
     W_CB -.直接呼出の罠.-> C_LOGIC
+    S_MAP --> C_DAO
 ```
 
-単体ファイルだけをCopilotに渡すと、次の4つの構造的誤判定が必ず発生する。
+単体ファイルだけをCopilotに渡すと、次の5つの構造的誤判定が必ず発生する。
 
-1. **DIなしの `new Logic` / `new Dao` 配線が見えない**：コンストラクタ引数に依存先が出てこないため、画面ファイルだけ読んだAIが処理の全体像を推測補完（ハルシネーション）する。
-2. **基底クラス（`BaseController` / `BaseViewModel`）と独自DB基盤（`DbManager` / `DbExecutor`）の暗黙制御が見えない**：「トランザクション開始がない」「ログイン認証チェックがない」と誤指摘し、さらに標準の `SqlConnection` や EF Core を勝手に持ち込む破壊的修正案を出してしまう。
-3. **ASP.NET MVC の二重実装（JS vs DataAnnotations/Controller）と View 状態欠落が見えない**：Controller と ViewModel だけ見れば「桁数チェックあり・プロパティあり」に見えても、画面固有 `.js` の古い正規表現が入力を弾いていたり、`.cshtml` の `HiddenFor` 漏れや `disabled` 属性でPOST時に値が消えていたりする。
+1. **DIなしの `new Logic` / `new Dao` や `@Mapper` XML の配線が見えない**：C#ではコンストラクタ引数に依存先が出ず、Spring Boot＋MyBatisでは `.java` インターフェース側にSQLが書かれていないため、画面ファイルやJavaインターフェースだけ読んだAIが処理の全体像を推測補完（ハルシネーション）する。
+2. **基底クラス（`BaseController` / `BaseViewModel`）・独自DB基盤（`DbManager` / `DbExecutor`）・`@Transactional` の暗黙制御が見えない**：「トランザクション開始がない」「ログイン認証チェックがない」と誤指摘し、さらに標準の `SqlConnection` や EF Core / JPA を勝手に持ち込む破壊的修正案を出してしまう。
+3. **Web画面（ASP.NET MVC / Spring MVC + Thymeleaf）の二重実装（JS vs サーバー検証）と View 状態欠落が見えない**：Controller と Form / ViewModel だけ見れば正常に見えても、画面固有 `.js` の古い正規表現が入力を弾いていたり、`.cshtml` / `.html` の `HiddenFor` / `th:field` hidden 漏れや `disabled` 属性でPOST時に `RowVersion` / `version` 等が消えていたりする。
 4. **WPF の三重混在（`.xaml` ＋ `.xaml.cs` ＋ `*ViewModel.cs`）が見えない**：AIは「WPF＝純粋なMVVM」と先入観を持ちやすく、コードビハインド（`.xaml.cs`）を指名しないまま ViewModel だけを読んで判定し、ビハインド側の `SelectionChanged` による状態上書きや `ShowDialog()` 競合を完全に見落とす。
+5. **MyBatis XML の動的SQL罠が見えない**：`PurchaseOrderMapper.xml` を外して `PurchaseOrderService.java` と `PurchaseOrderMapper.java` だけを見ると、`<if test="orderType == '1'">` のような OGNL 1文字比較バグや `${...}` 展開を見抜けない。
 
 > [!IMPORTANT]
 > 制約環境でCopilotの精度を引き上げる鉄則は、**「全ファイルを丸投げする（内部RAGチャンク落ち）」でも「1ファイルだけ渡す（暗黙配線の見落とし）」でもなく、アーキテクチャごとに定石の『5〜8ファイルセット』を指名読み（Targeted Read）で同時投入すること**である。
 
 ---
 
-## 2. `Extract-CSharpSourceIndex.ps1` が何を抽出し、どう『00_ソース解析レポート.md』に効くのか
+## 2. `Extract-SourceIndex.ps1` が何を抽出し、どう『00_ソース解析レポート.md』に効くのか
 
-初回の Repo Map 生成を担う [`Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) は、単にファイル一覧を出すだけのスクリプトではない。上記の「C#レガシー／ハイブリッド特有の暗黙配線」を、Copilotが `00_ソース解析レポート.md` を作る段階で確実に認識できるよう、拡張子別の専用パターンで `L{行番号}:` 付き抽出を行う設計になっている。
+初回の Repo Map 生成を担う [`Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) は、単にファイル一覧を出すだけのスクリプトではない。上記の「レガシー／ハイブリッド特有の暗黙配線」を、Copilotが `00_ソース解析レポート.md` を作る段階で確実に認識できるよう、拡張子別の専用パターンで `L{行番号}:` 付き抽出を行う設計になっている。
 
 ### 2-1. 拡張子別の抽出ターゲットと除外フィルタ
 
-| 対象種別 | `Extract-CSharpSourceIndex.ps1` が抽出する主な情報 | `00_ソース解析レポート.md`・ファイル指名に効く理由 |
+| 対象種別 | `Extract-SourceIndex.ps1` が抽出する主な情報 | `00_ソース解析レポート.md`・ファイル指名に効く理由 |
 | :--- | :--- | :--- |
 | **C# 共通（`.cs`）** | `namespace`、`<summary>` XMLコメント、先頭25行コメント、型宣言（次行の `: BaseClass` 継承も結合）、コンストラクタ（複数行DI引数も1行結合）、`private readonly` DIフィールド、`new ...Logic/Dao/Service/Window/ViewModel` 配線行、DB関連（`StringBuilder`/`CommandType.StoredProcedure`/`DataTable`/`DbManager`/`DbExecutor`/`usp_*`）、文字コード（`Encoding.GetEncoding`/`RegisterProvider`） | DIあり・なし双方の依存グラフと継承元基底クラス（`BaseController` / `BaseViewModel`）、独自DB基盤、ストアド呼び出しを一目で把握でき、プロンプト1で呼び出し先ファイルを取りこぼさない。 |
 | **ASP.NET MVC（`.cs` / `.cshtml` / `.js`）** | Controller属性（`[Route]`/`[HttpGet]`/`[HttpPost]`/`[Authorize]`/`[ValidateAntiForgeryToken]`/`[Bind]`）、ViewModelのDataAnnotations（`[Required]`/`[StringLength]`/`[RegularExpression]`/`[ReadOnly]`）、`ModelState`/`ViewBag.`/`ViewData[`/`TempData[`/`Session[`、`.cshtml` の `@model`/`BeginForm`/`asp-action`/`HiddenFor`/`DropDownListFor`/`disabled`/`<script src=...>`、画面固有 `.js` の関数・`$.ajax`/`fetch`/URL/`.validate` | 「Controller ＋ ViewModel ＋ `.cshtml` ＋ 画面固有 `.js`」の対応関係が `raw_index.txt` にそのまま現れるため、AIが画面固有 `.js` を指名漏れするのを防げる。 |
 | **WPF（`.xaml` / `.xaml.cs` / `.cs`）** | `.xaml` の `x:Class`/`Title`/`Header`/`DataContext`/`x:Name`/`{Binding}`/`UpdateSourceTrigger`/`Converter`/`StaticResource`/`Command=`/イベント属性（`Click`/`Loaded`/`SelectionChanged`/`Closing` 等）/`<DataGrid`/`SelectedItem`、`.cs` の `ICommand`/`RelayCommand`/`INotifyPropertyChanged`/`IValueConverter`/`OnPropertyChanged`/`SetProperty`/`ShowDialog`/`MessageBox.Show`/`VisualTreeHelper`、イベントハンドラ（`object sender, ...EventArgs`） | `.xaml` に `Command=` と `SelectionChanged=`/`Click=` が同居している事実と `.xaml.cs` のハンドラ実装が索引に現れるため、AIが「純MVVM」と誤認して `.xaml.cs` や `*Converter.cs` を読み落とすのを構造的に防止できる。 |
-| **リソース・設定・SQL（`.resx` / `.config` / `.sql`）** | `.resx` の `<data name>`＋`<value>` プレビュー、`Web.config`/`App.config` の `<appSettings>` キーと `<connectionStrings>` 名（**パスワード・シークレット値は `***MASKED***` へ自動マスク**）、`.sql` の `CREATE/ALTER PROCEDURE/VIEW/FUNCTION` | エラーメッセージキー（`MSG_E004` 等）の実文言やストアド定義ファイルの存在が地図に載るため、文言突合・ストアド追従の追加指名が的確になる。 |
-| **自動除外（枝刈り対象）** | `bin`/`obj`/`packages`/`.git`/`.vs`/`node_modules`/`TestResults`、`*.Designer.cs`/`*.g.cs`/`*.g.i.cs`/`AssemblyInfo.cs`、`*.min.js`/`lib/`/`vendor/`/`jquery*`/`bootstrap*`/`modernizr*` 等の外部JS、`packages.config` | ノイズを徹底削減し、中規模ソリューションでも `raw_index.txt` を 100KB 前後の高密度な地図に収める。 |
+| **Spring Boot（`.java` / `.html` / `.jsp` / `.xml`）** | `.java` の `package`、Javadoc、`@Controller`/`@Service`/`@Mapper`/`@GetMapping`/`@PostMapping`/`@Transactional`/`@Valid`/`@Pattern` 等、クラス・メソッド宣言、`private final` DIフィールド、`model.addAttribute`/`bindingResult`；Thymeleaf `.html` / `.jsp` の `th:action`/`th:object`/`th:field`/`hidden`/`<select`/`disabled`/`<script src=`；`*Mapper.xml` の `<mapper`/`<select`/`<update`/`<if test=`/`${...}`；`pom.xml` | Java の Controller・Form・Service・Mapper と、HTML テンプレート・画面JS・`*Mapper.xml`（動的SQL）の対応関係が一目で分かり、`*Mapper.xml` や画面 `.js` の指名漏れを防ぐ。 |
+| **リソース・設定・SQL（`.resx` / `.config` / `.properties` / `.yml` / `.sql`）** | `.resx` の `<data name>`＋`<value>` プレビュー、`Web.config`/`App.config`/`application.properties`/`application.yml` の設定キー（**パスワード・シークレット値は `***MASKED***` へ自動マスク**）、`.sql` の `CREATE/ALTER PROCEDURE/VIEW/FUNCTION` | エラーメッセージキー（`MSG_E004` / `MSG_PO_E004` 等）の実文言やストアド定義ファイルの存在が地図に載るため、文言突合・ストアド追従の追加指名が的確になる。 |
+| **自動除外（枝刈り対象）** | `bin`/`obj`/`packages`/`target`/`build`/`.gradle`/`.mvn`/`.idea`/`.git`/`.vs`/`node_modules`/`TestResults`、`*.Designer.cs`/`*.g.cs`/`*.g.i.cs`/`AssemblyInfo.cs`、`*.min.js`/`lib/`/`vendor/`/`webjars/`/`jquery*`/`bootstrap*`/`modernizr*` 等の外部JS、`packages.config`、`logback*.xml` | ノイズを徹底削減し、中規模ソリューション／プロジェクトでも `raw_index.txt` を 100KB 前後の高密度な地図に収める。 |
 
 > [!TIP]
-> **巨大ソリューションで `raw_index.txt` が 120KB を超えた場合**
-> `Extract-CSharpSourceIndex.ps1` は出力が 120KB を超えると自動で警告を表示する。その場合は `-TargetSubFolder` で対象プロジェクト単位に分割抽出する。
+> **巨大ソリューション／マルチモジュールで `raw_index.txt` が 120KB を超えた場合**
+> `Extract-SourceIndex.ps1` は出力が 120KB を超えると自動で警告を表示する。その場合は `-TargetSubFolder` で対象プロジェクト単位に分割抽出する。
 > ```powershell
-> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
+> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
 > ```
 
 ### 2-2. 巨大 Fat Controller（100KB超）に対する行範囲スライス（`:開始行-終了行`）活用法
 
-SI現場のレガシー案件では、`OrderFlow.Web/Controllers/OrderController.cs` のように1ファイルだけで 3,000〜5,000行（100KB〜200KB超）に達する **Fat Controller** が珍しくない。これを丸ごと添付すると、たった1ファイルで Web版 M365 Copilot の **内部RAGチャンク落ち（Lost in the Middle）** の閾値（100〜150KB）を突き破り、中盤の条件分岐が読み落とされる。
+SI現場のレガシー案件では、`OrderFlow.Web/Controllers/OrderController.cs`（や巨大 Spring Boot Controller）のように1ファイルだけで 3,000〜5,000行（100KB〜200KB超）に達する **Fat Controller** が珍しくない。これを丸ごと添付すると、たった1ファイルで Web版 M365 Copilot の **内部RAGチャンク落ち（Lost in the Middle）** の閾値（100〜150KB）を突き破り、中盤の条件分岐が読み落とされる。
 
 この対策として、`raw_index.txt` に出力された各メソッドの `L{行番号}:` を確認し、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) の **`:開始行-終了行` スライス指定** を使って「対象アクション周辺＋クラス先頭（フィールド・コンストラクタ）」だけを抜粋投入する。
 
@@ -99,10 +115,11 @@ OrderFlow.Web/Models/ShipmentEntryViewModel.cs
 OrderFlow.Web/Logics/ShipmentLogic.cs
 OrderFlow.Web/Common/BaseController.cs
 '@
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 ```
 
-出力される `nominated_sources_utf8.txt` は、`==== FILE: OrderFlow.Web/Controllers/OrderController.cs (Lines: 420-610) ====` の境界ヘッダとともに元ファイル通りの行番号（`L420:`〜`L610:`）を保持するため、プロンプト2・3での行番号指摘が一切ズレない。
+出力される `nominated_sources_utf8.txt` は、`==== FILE: OrderFlow.Web/Controllers/OrderController.cs [L420-L610] (Encoding: ..., Lines: 191/2450) ====` の境界ヘッダとともに元ファイル通りの行番号（`L420:`〜`L610:`）を保持するため、プロンプト2・3での行番号指摘が一切ズレない。
 
 ---
 
@@ -135,7 +152,7 @@ ASP.NET MVC の画面不具合・単体テスト・逆引き設計書精査で�
 - **現場の罠**：`OrderFlow.Web/Controllers/OrderController.cs` のような数千行の Fat Controller では、1アクション内にバリデーション・業務計算・トランザクション制御・画面ドロップダウン再構築がベタ書きされている。丸ごと添付すると内部RAGチャンク落ちで中盤の分岐を読み飛ばし、さらに修正プロンプトでAIが勝手に「Service層分離」「DIコンテナ新設」を提案して既存構造を壊す。
 - **突合・運用ルール**：
   1. `Convert-SourceToUtf8Text.ps1` の `:開始行-終了行` で対象アクション周辺を抽出し、呼び出し先の `Logic`/`Dao` と `Common/BaseController.cs` を同時指名する。
-  2. トランザクション境界が `BaseController` 側にあるのか、アクション内で `Db.BeginTransaction()` しているのかを確認し、**⑤ソース不具合** の修正時は「Controller分割・DI導入禁止、対象アクション内の既存作法踏襲」を徹底する。
+  2. トランザクション境界が `BaseController` 側にあるのか、アクション内で `Db.BeginTransaction()` しているのかを確認し、**実不具合** の修正時は「Controller分割・DI導入禁止、対象アクション内の既存作法踏襲」を徹底する。
 
 #### ポイント M-2：`ModelState` / DataAnnotations と画面固有 jQuery/JS バリデーションの二重実装・乖離
 - **現場の罠**：DB列 `T_SHIPMENT.SHIP_QTY` は `DECIMAL(10,2)`（小数2桁まで許可）かつ ViewModel でも `decimal ShipQty` なのに、画面固有 JS（`shipment-entry.js`）や `ShipmentLogic.cs` の一部が旧仕様のまま整数前提でチェックしており、`12.5` を入力すると画面側で弾かれる（または逆にJSが緩すぎてPOST後に例外が出る）。
@@ -291,19 +308,68 @@ private void AllocationGrid_SelectionChanged(object sender, SelectionChangedEven
 
 ---
 
-## 5. 共通バックエンド編（MVC / WPF 共通の4大重点検証ポイント）
+## 5. Java / Spring Boot（Spring MVC + Thymeleaf + MyBatis）編
 
-画面層（MVC / WPF）の奥にある業務ロジック・DAO・共通基盤層には、両アーキテクチャに共通する4つの典型的な罠（`B-1`〜`B-4`）が存在する。
+リファレンスシステムとして、社内購買管理システム **`ProcureFlow.Boot`**（Java 17 / Spring Boot 3.x / Spring MVC + Thymeleaf + MyBatis、従来型SSR画面＋一部画面固有JS＋一部Shift-JISレガシーファイル混在）を用いる。
 
-### 5-1. B-1：社内独自DBラッパー（`DbManager` / `DbExecutor`）と基底クラスの暗黙挙動
-- **現場の罠**：`OrderFlow.Web/Common/BaseController.cs` ＋ `Common/DbManager.cs` や、`WarehouseClient.Wpf/Common/BaseViewModel.cs` ＋ `Common/DbExecutor.cs` に、**暗黙のトランザクション開始・自動ロールバック・例外ログ出力・独自例外の握りつぶし（例外時に空の `DataTable` を返す等）**が実装されている。
+### 5-1. 必須同時指名「4＋2点セット」と **`*Mapper.xml` 省略厳禁ルール**
+
+Spring Boot + MyBatis の業務システムで最も多い調査ミスは、**`PurchaseOrderMapper.java`（インターフェース）だけを読んで、実際の動的SQLが書かれている `PurchaseOrderMapper.xml` を指名漏れする** パターン、および **Thymeleaf テンプレート（`entry.html`）と画面固有 JS（`purchase-entry.js`）を外して Java 側だけで判定する** パターンである。
+
+| 枠 | 分類 | `ProcureFlow.Boot`（購買・発注登録画面）の指名例 | ここで見抜くべき核心 |
+| :--- | :--- | :--- | :--- |
+| **必須1** | **Controller** | `src/main/java/com/example/procure/controller/PurchaseOrderController.java` | `@GetMapping`/`@PostMapping`、`@Valid`/`BindingResult`、エラー再描画時の `Model`（選択肢）再設定漏れ、ロール判定 |
+| **必須2** | **Form / DTO** | `src/main/java/com/example/procure/form/PurchaseOrderForm.java` | Bean Validation（`@NotBlank`, `@Pattern`, `@Digits`）、`String` 入力と `BigDecimal` 変換の整合、`version` |
+| **必須3** | **Thymeleaf HTML** | `src/main/resources/templates/purchase/entry.html` | `th:action`、`th:object`、`th:field`、`type="hidden"`（`orderId`/`version`）、`disabled` vs `readonly`、読込JS |
+| **必須4** | **画面固有 JS** | `src/main/resources/static/js/purchase-entry.js` | クライアント側正規表現の二重バリデーション乖離、Ajax 送信URL・エラー表示 |
+| **＋1** | **Service / Mapper.java** | `src/main/java/com/example/procure/service/PurchaseOrderService.java`<br>`src/main/java/com/example/procure/mapper/PurchaseOrderMapper.java` | `@Transactional(rollbackFor = ...)`、金額計算・`BigDecimal.compareTo` 境界値、例外処理 |
+| **＋2** | **Mapper.xml / リソース / 設定** | `src/main/resources/mapper/PurchaseOrderMapper.xml`（**省略厳禁**）<br>`src/main/resources/messages.properties`<br>`src/main/resources/application.yml` | `<if test="...">` のOGNL罠、`${...}` SQLインジェクション／構文エラー、楽観排他更新件数、`MSG_PO_*` 文言 |
+
+### 5-2. Spring Boot の5大重点検証ポイント（罠と突合観点）
+
+#### ポイント SB-1：`BindingResult`・業務エラー再描画時の `Model`（プルダウン選択肢）再設定漏れ
+- **現場の罠**：`@GetMapping` では `populateSelectLists(model)` で `orderTypes` / `discountTypes` を `Model` に詰めているのに、`@PostMapping` の `bindingResult.hasErrors()` や `try { ... } catch (BusinessException e)` 側の `return "purchase/entry";` で `populateSelectLists(model)` を呼び忘れ、**エラー再描画時に Thymeleaf の `th:each="opt : ${orderTypes}"` が空や例外になる**。
+- **突合観点**：Controller 内の **すべての `return "purchase/entry";` 経路** に `populateSelectLists(model)` が入っているかを全分岐で確認する。
+
+#### ポイント SB-2：Bean Validation / 画面固有JS の二重検証乖離と `BigDecimal.compareTo` 境界値罠
+- **現場の罠**：DB定義 `UNIT_PRICE DECIMAL(10,2)` は小数2桁まで許可しているのに、`PurchaseOrderForm.java` の `@Pattern(regexp = "^\\d+$")` や `purchase-entry.js` の `/^\d+$/` が整数のまま残存し小数単価が登録できない。また、`BigDecimal` の金額判定で **`>= 100,000`（`subtotal.compareTo(THRESHOLD) >= 0`）にすべき箇所を `> 0` と誤記し、`100,000円` ちょうどが境界値バグになる**。
+- **突合観点**：`purchase-entry.js`・`PurchaseOrderForm.java`・`PurchaseOrderService.java`・DB定義の4層で正規表現・範囲境界（`>= 0` vs `> 0`）を並べて突合する。
+
+#### ポイント SB-3：Thymeleaf `th:field` hidden（楽観排他 `version`）欠落・`disabled` 属性による POST 値 `null` 消失
+- **現場の罠**：`<form th:object="${form}">` 内に `<input type="hidden" th:field="*{version}" />` が漏れていると、編集POST時やエラー再送信時に `form.version` が `null` になり楽観排他更新が失敗する。また、`<select disabled="disabled" th:field="*{orderType}">` にするとブラウザから値が送信されず `@NotBlank` エラーや `null` 上書きが起きる。
+- **突合観点**：`PurchaseOrderForm` の全フィールドと `entry.html` の `th:field` / `hidden` / `disabled` を1対1で突合する。
+
+#### ポイント SB-4：`@Transactional` 既定挙動（検査例外でロールバックされない）と共通例外ハンドラ
+- **現場の罠**：Spring の `@Transactional` は既定では **非検査例外（`RuntimeException` / `Error`）のみロールバック** し、`throws IOException` や独自検査例外 `BusinessCheckedException` では**コミットされてしまう**（DB不整合の温床）。
+- **突合観点**：外部I/Oや独自検査例外を投げるServiceメソッドに `@Transactional(rollbackFor = Exception.class)` が付いているか、および Service 内で `try-catch` して例外を握りつぶしていないかを確認する。
+
+#### ポイント SB-5：MyBatis `*Mapper.xml` の OGNL 1文字比較罠（`orderType == '1'`）と `${}` 罠
+- **現場の罠**：MyBatis XML の動的SQLで `<if test="orderType == '1'">` と書くと、OGNL式は `'1'` を `String` ではなく **`char` 型（文字コード49）** として評価するため、`String` 型の `"1"` と型不一致になり条件が常に `false` になる（検索条件が効かない）。正しくは `<if test="orderType == '1'.toString()">` または `<if test='orderType == "1"'>` である。また、`ORDER BY ${sortColumn}` のように `${}` を使っている箇所はSQLインジェクション・構文エラーリスクが高い。
+
+```xml
+<!-- src/main/resources/mapper/PurchaseOrderMapper.xml（典型バグ例） -->
+<!-- 罠：OGNLではシングルクォート1文字 '1' が char と解釈され、String "1" と一致しない -->
+<if test="orderType != null and orderType == '1'">
+    AND ORDER_TYPE = '1'
+</if>
+```
+- **突合観点**：検索不具合やSQL異常の調査時は必ず `*Mapper.xml` を指名枠に含め、`<if test="...">` のクォート（1文字比較）と `${...}` vs `#{...}` の使い分け、`<update>` の `WHERE VERSION = #{version}` 更新件数（`0` なら排他例外）を確認する。
+
+---
+
+## 6. 共通バックエンド編（全スタック共通の4大重点検証ポイント）
+
+画面層（ASP.NET MVC / WPF / Spring Boot）の奥にある業務ロジック・DAO・Mapper・共通基盤層には、全スタックに共通する4つの典型的な罠（`B-1`〜`B-4`）が存在する。
+
+### 6-1. B-1：独自DBラッパー（`DbManager` / `DbExecutor`）や基底クラス・`@Transactional` の暗黙挙動
+- **現場の罠**：`OrderFlow.Web/Common/BaseController.cs` ＋ `Common/DbManager.cs`、`WarehouseClient.Wpf/Common/BaseViewModel.cs` ＋ `Common/DbExecutor.cs`、あるいは Spring Boot の共通 `@ControllerAdvice` / `@Transactional` に、**暗黙のトランザクション境界・例外ログ出力・独自例外の握りつぶし**が実装されている。
 - **検証・修正ルール**：
   - 初回作成する `00_ソース解析レポート.md` のセクション3に、必ずこれら共通基盤のファイルパスと役割を記録させる。
-  - DB更新・例外発生系の調査では、業務 `Logic`/`Dao` だけでなく `BaseController`/`BaseViewModel` および `DbManager`/`DbExecutor` を指名枠（5〜8ファイル）に含め、**「独自ラッパー内で例外が握りつぶされていないか」「二重トランザクションやコミット漏れがないか」**を確認する。
-  - 修正差分生成時にAIが `using (var conn = new SqlConnection(...))` を独自に書き始めたら即却下し、既存 `DbManager` / `DbExecutor` のメソッド（`BeginTransaction`/`Commit`/`Rollback`/`ExecuteDataTable` 等）を100%踏襲させる。
+  - DB更新・例外発生系の調査では、業務クラスだけでなく共通基盤・設定ファイルも指名枠（5〜8ファイル）に含め、**「独自ラッパー内で例外が握りつぶされていないか」「ロールバック漏れがないか」**を確認する。
+  - 修正差分生成時にAIが C# で `using (var conn = new SqlConnection(...))` を独自に書き始めたり、Spring Boot で勝手に JPA/Hibernate へ書き換えたりしたら即却下し、既存作法を100%踏襲させる。
 
-### 5-2. B-2：`StringBuilder` による動的SQL組み立て
-- **現場の罠**：検索条件や更新SQLを `StringBuilder` の `if` 分岐で連結しており、特定条件の組み合わせ時だけ **先頭スペース欠落（`WHERE 1=1AND ...`）**、`WHERE 1=1` 漏れによる構文エラー、パラメータ名衝突、`LIKE` 検索でのワイルドカード記号（`%` / `_` / `[`）未エスケープが顕在化する。
+### 6-2. B-2：`StringBuilder` / XML による動的SQL組み立て
+- **現場の罠**：検索条件や更新SQLを `StringBuilder` や MyBatis XML の `if` 分岐で連結しており、特定条件の組み合わせ時だけ **先頭スペース欠落（`WHERE 1=1AND ...`）**、`WHERE 1=1` 漏れによる構文エラー、`LIKE` 検索でのワイルドカード記号（`%` / `_`）未エスケープ、OGNL 1文字比較不一致が顕在化する。
 
 ```csharp
 // OrderFlow.Web/Dao/ShipmentDao.cs（抜粋：動的SQLの典型バグ例）
@@ -316,10 +382,10 @@ if (!string.IsNullOrEmpty(warehouseCd))
     parameters.Add(_db.CreateParameter("@WarehouseCd", warehouseCd));
 }
 ```
-- **検証・修正ルール**：複合条件検索や記号入力でエラーになるケースでは、`Dao` ファイルを指名して全 `if` 分岐の連結結果文字列とバインドパラメータ名をトレースさせる。修正時は **EF Core や Dapper への書き換えを厳禁**とし、既存の `StringBuilder` ＋パラメータ化クエリ作法のまま最小修正する。
+- **検証・修正ルール**：複合条件検索や記号入力でエラーになるケースでは、`Dao` または `*Mapper.xml` を指名して全分岐の生成SQLとバインドパラメータ名をトレースさせる。修正時は **EF Core / Dapper / JPA への書き換えを厳禁** とし、既存作法のまま最小修正する。
 
-### 5-3. B-3：ストアドプロシージャと型なし `DataTable` / `DataRow` の `DBNull.Value` ガード＆ `.sql` 追加指名ルール
-- **現場の罠**：`CommandType.StoredProcedure`（例：`usp_GetAvailableStock` / `usp_AllocateLotStock`）で取得した型なし `DataTable` / `DataRow` をそのまま画面・ロジックへ回しているため、**列名タイポ（`row["ALLOC_QTY"]` vs `row["ALLOCATED_QTY"]`）** や **`DBNull.Value` に対する直接キャスト例外（`InvalidCastException`）** がコンパイル時に検知できない。また、端数丸めや引当優先順がストアド内部に書かれている場合、C#コードだけ読んでもAIは計算仕様を推測（捏造）することしかできない。
+### 6-3. B-3：ストアドプロシージャと型なし `DataTable` / `DataRow` の `DBNull.Value` ガード＆ `.sql` 追加指名ルール
+- **現場の罠**：`CommandType.StoredProcedure`（例：`usp_GetAvailableStock` / `usp_AllocateLotStock`）で取得した型なし `DataTable` / `DataRow` をそのまま画面・ロジックへ回しているため、**列名タイポ（`row["ALLOC_QTY"]` vs `row["ALLOCATED_QTY"]`）** や **`DBNull.Value` に対する直接キャスト例外（`InvalidCastException`）** がコンパイル時に検知できない。また、端数丸めや引当優先順がストアド内部に書かれている場合、C# / Java コードだけ読んでもAIは計算仕様を推測（捏造）することしかできない。
 
 ```csharp
 // WarehouseClient.Wpf/Dao/StockDao.cs（抜粋：DBNull ガード漏れ例）
@@ -331,33 +397,36 @@ foreach (DataRow row in dt.Rows)
 }
 ```
 - **検証・指名ルール**：
-  1. 指名した `Dao` に `CommandType.StoredProcedure` や `usp_*` 呼び出しが含まれていた場合、推測で判定させず **必ず対応する `.sql` ファイル（またはストアド定義抜粋 `.txt`）を追加指名** し、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) で変換して追加投入する。
+  1. 指名した `Dao` / `Mapper` に `CommandType.StoredProcedure` や `usp_*` / ストアド呼び出しが含まれていた場合、推測で判定させず **必ず対応する `.sql` ファイル（またはストアド定義抜粋 `.txt`）を追加指名** し、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) で変換して追加投入する。
   2. `DataTable`/`DataRow` 参照箇所は、**①ストアド／SELECT句の返却列名との完全一致**、**②`row.IsNull(...)` または `!= DBNull.Value` ガードの有無** を必須観点として突合する。
 
-### 5-4. B-4：定数クラスと `.resx`・`Web.config` / `App.config` の散在対策
-- **現場の罠**：画面表示文言や業務上限値・区分コードが `*Const.cs`、`Resources/Messages.resx`（`OrderFlow.Web`）、`Properties/Resources.resx`（`WarehouseClient.Wpf`）、`Web.config`/`App.config` に散在しており、`MSG_E004` や `ERR_LOT_SHORTAGE` のキー名だけでは設計書の期待文言と一致しているか判定できない。また、`.config` を生のままチャットに貼ると接続文字列パスワード等の機密情報漏洩事故につながる。
+### 6-4. B-4：定数クラス・メッセージリソース（`.resx` / `.properties`）・設定（`.config` / `.yml`）の散在対策
+- **現場の罠**：画面表示文言や業務上限値・区分コードが `*Const.cs`/`*Const.java`、`Messages.resx` / `Properties/Resources.resx`、`messages.properties`、`Web.config`/`App.config`/`application.yml` に散在しており、メッセージキー名だけでは設計書の期待文言と一致しているか判定できない。また、設定ファイルを生のままチャットに貼るとDB接続パスワード等の機密情報漏洩事故につながる。
 - **検証・前処理ルール**：
-  - `Extract-CSharpSourceIndex.ps1` および `Convert-SourceToUtf8Text.ps1` は、`.resx` の `<data name>`/`<value>` 抽出と、**`.config` 内のパスワード・シークレット値自動マスク（`***MASKED***`）** に標準対応している。
-  - 文言・閾値・設定キーに関わる検証では、必ず該当 `.resx` やマスク済み `.config` を5〜8ファイル枠に含め、設計書側の文言揺れは **④仕様要確認**、コード側の誤キー参照は **⑤ソースの不具合** として厳密に仕分ける。
+  - `Extract-SourceIndex.ps1` および `Convert-SourceToUtf8Text.ps1` は、`.resx`・`.properties`・`.yml` の内容抽出と、**`.config` / `.properties` / `.yml` 内のパスワード・シークレット値自動マスク（`***MASKED***`）** に標準対応している。
+  - 文言・閾値・設定キーに関わる検証では、必ず該当メッセージ定義やマスク済み設定ファイルを5〜8ファイル枠に含め、設計書側の文言揺れは **仕様要確認**、コード側の誤キー参照は **ソースの不具合** として厳密に仕分ける。
 
 ---
 
-## 6. まとめ：アーキテクチャ別チェックリスト＆次章への導線
+## 7. まとめ：アーキテクチャ別チェックリスト＆次章への導線
 
 プロンプト1で Copilot が返したファイル指名リストを見たら、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) を回す前に以下の5秒チェックを行うだけで、手戻りと誤判定を劇的に減らせる。
 
 - [ ] **ASP.NET MVC か？** → `Controller` ＋ `ViewModel` ＋ `.cshtml` ＋ **画面固有 `.js`** の4点セット＋`Logic/Dao/BaseController/.resx` が揃っているか（100KB超の Fat Controller は `:開始行-終了行` でスライスしたか）。
 - [ ] **WPF か？** → `.xaml` ＋ **`.xaml.cs`（省略厳禁）** ＋ `*ViewModel.cs` の3点セット＋使用中の `*Converter.cs`＋`Logic/Dao/BaseViewModel/.resx` が揃っているか。
-- [ ] **ストアド・文言・設定が絡むか？** → `.sql` / `.resx` / マスク済み `.config` が漏れていないか。
+- [ ] **Spring Boot か？** → `Controller` ＋ `Form` ＋ Thymeleaf `.html`（または `.jsp`）＋ **画面固有 `.js`** ＋ `Service` ＋ **`*Mapper.java`＋`*Mapper.xml`（省略厳禁）** ＋ `messages.properties` が揃っているか。
+- [ ] **ストアド・文言・設定が絡むか？** → `.sql` / `.resx` / `.properties` / マスク済み `.config`・`.yml` が漏れていないか。
 - [ ] **合計サイズは適正か？** → `Convert-SourceToUtf8Text.ps1` 実行後の `nominated_sources_utf8.txt`（＋設計書・抜粋テキスト合計）が **100〜150KB以内** に収まっているか。
 
 ---
 
 ### 関連ドキュメント・実践ワークフロー
 - **前章**：[第2章：トークン制約と投入データ前処理ルール](02_context-optimization.md)
-- **次章（シナリオ1）**：[第4章：逆引き詳細設計書・要確認チェックシートの一括精査](04_reverse-design-verification.md)
-- **シナリオ2（主力）**：[第5章：解析レポート起点のファイル指名＋単体テスト4点突合](05_unit-test-4way-verification.md)
+- **シナリオ1**：[第4章：逆引き詳細設計書・要確認チェックシートの一括精査](04_reverse-design-verification.md)
+- **シナリオ2**：[第5章：解析レポート起点のファイル指名＋単体テスト4点突合](05_unit-test-4way-verification.md)
 - **シナリオ3**：[第6章：ファイル指名型の原因調査と既存作法厳守の最小差分修正](06_targeted-bug-investigation.md)
-- **実践サンプル（ASP.NET MVC）**：[`OrderFlow.Web` 実行例](../examples/sample_mvc_analysis_and_4way.md)
-- **実践サンプル（WPF）**：[`WarehouseClient.Wpf` 実行例](../examples/sample_wpf_analysis_and_4way.md)
+- **実践サンプル（10系 MVC / 20系 WPF / 30系 Spring Boot）**：
+  - MVC：[10 オンボーディング](../examples/10_mvc_onboarding.md) ｜ [11 シナリオ1](../examples/11_mvc_scenario1_reverse_design.md) ｜ [12 シナリオ2](../examples/12_mvc_scenario2_unit_test_4way.md) ｜ [13 シナリオ3](../examples/13_mvc_scenario3_bug_investigation.md)
+  - WPF：[20 オンボーディング](../examples/20_wpf_onboarding.md) ｜ [21 シナリオ1](../examples/21_wpf_scenario1_reverse_design.md) ｜ [22 シナリオ2](../examples/22_wpf_scenario2_unit_test_4way.md) ｜ [23 シナリオ3](../examples/23_wpf_scenario3_bug_investigation.md)
+  - Spring Boot：[30 オンボーディング](../examples/30_springboot_onboarding.md) ｜ [31 シナリオ1](../examples/31_springboot_scenario1_reverse_design.md) ｜ [32 シナリオ2](../examples/32_springboot_scenario2_unit_test_4way.md) ｜ [33 シナリオ3](../examples/33_springboot_scenario3_bug_investigation.md)
 - **実作業用チートシート**：[`CHEATSHEET.md`](../CHEATSHEET.md) / [トップへ戻る（`README.md`）](../README.md)

@@ -31,7 +31,7 @@
 
 ```mermaid
 flowchart TD
-    S0["【Step 0：プロジェクト初回のみ】\nExtract-CSharpSourceIndex.ps1 → raw_index.txt\n＋ プロンプト0 → 00_ソース解析レポート.md 保存"]
+    S0["【Step 0：プロジェクト初回のみ】\nExtract-SourceIndex.ps1 → raw_index.txt\n＋ プロンプト0 → 00_ソース解析レポート.md 保存"]
     P1_PREP["【Step 1：4資料の前処理（合計100〜150KB以内）】\n① 00_ソース解析レポート.md\n② 原本画面設計書（対象シート限定PDF）\n③ 有効行のみQ&A合意抜粋 .txt\n④ 逆引き設計書／チェックシート抜粋 .txt（5〜15件単位）"]
     S1_1["【プロンプト1（S1-1）】\nドキュメント間一次トリアージ ＋ 裏取り対象ソース指名（5〜8ファイル）"]
     CONV["【Step 2：指名ソースのBOMなしUTF-8変換】\nConvert-SourceToUtf8Text.ps1（-Paths / -UseClipboard）\n→ nominated_sources_utf8.txt（行番号 Lxx 付与）"]
@@ -50,14 +50,14 @@ flowchart TD
 
 ### 2-2. 【Step 0】初回準備：『00_ソース解析レポート.md』の生成（全シナリオ共通）
 
-まだプロジェクトの『`00_ソース解析レポート.md`』を作成していない場合は、最初に1回だけ [`Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) で `raw_index.txt` を生成し、共通の **プロンプト0** を Web版 M365 Copilot Chat（Think Deeper モード）で実行して結果を Markdown 保存しておく（作成済みなら Step 1 へ進む）。
+まだプロジェクトの『`00_ソース解析レポート.md`』を作成していない場合は、最初に1回だけ [`Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) で `raw_index.txt` を生成し、共通の **プロンプト0** を Web版 M365 Copilot Chat（Think Deeper モード）で実行して結果を Markdown 保存しておく（作成済みなら Step 1 へ進む）。
 
 ```powershell
-# ソリューションルートを指定してデスクトップに raw_index.txt（BOMなしUTF-8）を生成する
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+# ソリューション／プロジェクトルートを指定してデスクトップに raw_index.txt（BOMなしUTF-8）を生成する
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
 
 # 120KB超過の巨大ソリューションで対象プロジェクトのみに絞り込む場合
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
 ```
 
 > [!TIP]
@@ -65,21 +65,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharp
 > ```powershell
 > Set-Location "C:\Work\OrderFlow"
 > & {
->     # ←ここに scripts/Extract-CSharpSourceIndex.ps1 の中身をそのまま貼り付け
+>     # ←ここに scripts/Extract-SourceIndex.ps1 の中身をそのまま貼り付け
 > } -SolutionRoot "C:\Work\OrderFlow"
 > ```
 
 #### 【共通初回】プロンプト0：『00_ソース解析レポート.md』生成（プロジェクト初回のみ・`raw_index.txt` 添付）
 ~~~text
-添付したソース構造リストを読み込み、今後の単体テスト検証や不具合調査で「どのファイルを読み込むべきか」をAI自身が即座に特定するための『ソースコード解析レポート』を作成してください。
+添付したソース構造リストを読み込み、今後の設計書精査・単体テスト検証・不具合調査で「どのファイルを読み込むべきか」をAI自身が即座に特定するための『ソースコード解析レポート』を作成してください。
 
 以下の項目を網羅したMarkdown形式で出力してください。
-1. アーキテクチャ概要（画面層[Controller+View または XAML+CodeBehind/ViewModel]・業務ロジック層・DBアクセス層/共通基盤・定数などの構成）
+1. アーキテクチャ概要（画面層[Controller+View / XAML+CodeBehind/ViewModel / Spring MVC+Thymeleaf]・業務ロジック層・DBアクセス層/共通基盤・定数などの構成）
 2. 画面・機能別のファイルマッピング表
    ・機能/画面名（コメント、ルーティング、画面Titleからの推定含む）
-   ・メインファイルパス（.cshtml/.xaml/.cs/.js）
+   ・メインファイルパス（.cshtml/.xaml/.html/.cs/.java/.js）
    ・役割と主要アクション/イベント/メソッド概要
-   ・呼び出している主な関連クラス（ViewModel / Service / Logic / DAO / Repository / Entity / 共通クラス）
+   ・呼び出している主な関連クラス・設定（ViewModel / Form / Service / Logic / DAO / Mapper / Repository / Entity / 共通クラス）
 3. 共通基盤・バリデーション・メッセージ定義・DB接続関連の重要ファイル一覧
 ~~~
 
@@ -166,7 +166,7 @@ flowchart TD
 ・逆引き詳細設計書やチェックシート自体にも、AIの推測補完（ハルシネーション）、Q&A見落とし、実害のない表記ブレが含まれている前提で扱ってください。
 
 1. ドキュメント間の照合だけで一次判定できる項目の一覧（Q&A合意の本体未反映候補、明らかな表記ブレ・取消線誤読候補）
-2. 実質的な仕様不整合の有無や、逆引き記述の真偽を裏取りするために全文を読み込むべきソースコードのファイルパス一覧（画面層だけでなく呼び出し先のViewModel / Logic / DAO / 共通基盤 / .resx も含め、優先度順で最大5〜8ファイル程度）
+2. 実質的な仕様不整合の有無や、逆引き記述の真偽を裏取りするために全文を読み込むべきソースコードのファイルパス一覧（画面層だけでなく呼び出し先のViewModel / Form / Logic / Service / DAO / Mapper / 共通基盤 / .resx・messages.properties も含め、優先度順で最大5〜8ファイル程度）
 
 ※この時点では推測でコード不具合と断定せず、必要なファイルのリストアップと各ファイルで確認したい観点だけを出してください。
 ~~~
@@ -175,7 +175,7 @@ flowchart TD
 
 ### Step 2：指名ソースのBOMなしUTF-8変換（`Convert-SourceToUtf8Text.ps1`）
 
-プロンプト1（S1-1）が返したファイルパス一覧を確認し、ASP.NET MVC なら **「Controller ＋ ViewModel ＋ `.cshtml` ＋ 画面固有 `.js`」**、WPF なら **「`.xaml` ＋ `.xaml.cs`（省略厳禁）＋ `ViewModel` ＋ 関連 `Converter`」** が揃っているかを5秒チェック（詳細は [第3章](03_csharp-architecture-playbook.md)）したうえで、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) を実行して行番号付きの **BOMなしUTF-8**（`nominated_sources_utf8.txt`）へ変換する。
+プロンプト1（S1-1）が返したファイルパス一覧を確認し、ASP.NET MVC なら **「Controller ＋ ViewModel ＋ `.cshtml` ＋ 画面固有 `.js`」**、WPF なら **「`.xaml` ＋ `.xaml.cs`（省略厳禁）＋ `ViewModel` ＋ 関連 `Converter`」**、Spring Boot なら **「Controller ＋ Form ＋ Thymeleaf `.html` ＋ 画面固有 `.js` ＋ Service ＋ `*Mapper.xml`（省略厳禁）」** が揃っているかを5秒チェック（詳細は [第3章](03_architecture-playbook.md)）したうえで、[`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) を実行して行番号付きの **BOMなしUTF-8**（`nominated_sources_utf8.txt`）へ変換する。
 
 ```powershell
 # パターンA：Copilotがプロンプト1（S1-1）で指名したファイル一覧をそのまま貼り付けて1ファイルに結合変換
@@ -188,7 +188,8 @@ OrderFlow.Web/Logics/ShipmentLogic.cs
 OrderFlow.Web/Common/BaseController.cs
 OrderFlow.Web/Resources/Messages.resx
 '@
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 
 # パターンB：Copilotの指名リストをコピー（Ctrl+C）した状態でクリップボードから直接変換する場合（-UseClipboard）
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
@@ -295,10 +296,13 @@ CHK-08	WarehouseClient.Wpf / 在庫引当・出荷検品	引当数量（InputAll
 ---
 
 ### 関連ドキュメント・次ステップへの導線
-- **前章**：[第3章：C# アーキテクチャ別プレイブック（ASP.NET MVC / WPF / 共通DB基盤）](03_csharp-architecture-playbook.md)
-- **次章（シナリオ2・主力）**：[第5章：解析レポート起点のファイル指名＋単体テスト4点突合](05_unit-test-4way-verification.md)
+- **前章**：[第3章：アーキテクチャ別プレイブック（ASP.NET MVC / WPF / Spring Boot / 共通DB基盤）](03_architecture-playbook.md)
+- **次章（シナリオ2）**：[第5章：解析レポート起点のファイル指名＋単体テスト4点突合](05_unit-test-4way-verification.md)
 - **シナリオ3（区分Aの最小差分修正へ）**：[第6章：ファイル指名型の原因調査と既存作法厳守の最小差分修正](06_targeted-bug-investigation.md)
 - **PMとの事前合意基準**：[第1章：制約環境下のAI駆動開発の思想とPM完了基準合意ガイド](01_concept-and-pm-alignment.md)
 - **Excel・Q&A前処理の詳細**：[第2章：トークン制約と投入データ前処理ルール](02_context-optimization.md)
-- **実践サンプル**：[ASP.NET MVC `OrderFlow.Web`](../examples/sample_mvc_analysis_and_4way.md) / [WPF `WarehouseClient.Wpf`](../examples/sample_wpf_analysis_and_4way.md)
+- **シナリオ1 実践ハンズオンサンプル（3スタック別）**：
+  - [11: ASP.NET MVC（OrderFlow.Web）](../examples/11_mvc_scenario1_reverse_design.md)
+  - [21: WPF（WarehouseClient.Wpf）](../examples/21_wpf_scenario1_reverse_design.md)
+  - [31: Spring Boot（ProcureFlow.Boot）](../examples/31_springboot_scenario1_reverse_design.md)
 - **実作業用チートシート**：[`CHEATSHEET.md`](../CHEATSHEET.md) / [トップへ戻る（`README.md`）](../README.md)

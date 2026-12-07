@@ -8,7 +8,7 @@
 
 本章は、セキュリティ統制が厳しい国内エンタープライズ・SI開発現場において、**「Web版 Microsoft 365 Copilot Chat（職場アカウント / Think Deeperモード）のみ」** という制約条件のもとで、いかにしてAI駆動開発を破綻させずに機能させるか——その設計思想と、プロジェクト開始前にPM・上流リーダーと合意しておくべき「完了基準（過剰品質の切り捨てライン）」を定義する。
 
-- **想定読者**：VDIや客先リモート端末上で C#（ASP.NET MVC / WPF）の業務システム開発・保守・単体テスト検証を担当する中堅〜上級エンジニア、テックリード、および現場PM・リーダー
+- **想定読者**：VDIや客先リモート端末上で C#（ASP.NET MVC / WPF）や Java（Spring Boot）の業務システム開発・保守・単体テスト検証を担当する中堅〜上級エンジニア、テックリード、および現場PM・リーダー
 - **本章で解決すること**：
   1. 世の中の「AI駆動開発」の常識がそのまま国内SI現場に刺さらない構造的理由の言語化
   2. 上流だけがAIを使うことで発生する **「非対称AIによるAI疲れ」** のメカニズム解剖（8類型）
@@ -30,7 +30,7 @@
 | **ソース走査・アーカイブ** | リポジトリ全体（Git）をエージェントが自律検索・grep・再帰読込 | ローカルフォルダ直接走査不可、**ZIPアーカイブ展開不可** | フォルダ丸ごと渡せず、数千行ソースを丸投げすると内部RAGで情報欠落 |
 | **スクリプト実行制約** | Python / Node.js / 任意CLIツール・パッケージ導入が自由 | 外部ツール導入不可、`.ps1` のダウンロードや `ExecutionPolicy` も制限されがち | OS標準の **Windows PowerShell 5.1**（外部モジュール不要・コンソール直接貼付可）しか頼れない |
 | **設計書・証跡の形式** | Markdown / OpenAPI / 自動テストコード（Git一元管理） | **方眼紙Excel設計書**（赤字・青字・取消線・吹き出し図形・非表示シート）、Q&A表、**画像貼付Excel証跡** | テキスト抽出した瞬間に色・取消線・図形・画像が消え、AIが旧仕様や空情報で誤判定 |
-| **コードベースの特性** | モダンなクリーンアーキテクチャ、UTF-8統一、DI・単体テスト整備済 | .NET Framework 4.8 の Fat Controller、コードビハインド混在WPF、社内独自DB基盤、**Shift-JIS（CP932）混在** | 汎用ベストプラクティスでAIがリファクタ案を出すとビルド不能・規約違反で差し戻し |
+| **コードベースの特性** | モダンなクリーンアーキテクチャ、UTF-8統一、DI・単体テスト整備済 | .NET Framework 4.8 の Fat Controller、コードビハインド混在WPF、Spring Boot + MyBatis レガシー、社内独自DB基盤、**Shift-JIS（CP932）混在** | 汎用ベストプラクティスでAIがリファクタ案を出すとビルド不能・規約違反で差し戻し |
 
 このギャップを直視しないまま「AIを活用せよ」と号令がかかると、現場は次の二極端のどちらかに陥る。
 
@@ -124,7 +124,7 @@ Claude Code や GitHub Copilot Agent が巨大コードベースを破綻なく�
 
 ```mermaid
 flowchart LR
-    S1["① Repo Map生成\n(プロジェクト初回のみ)\nExtract-CSharpSourceIndex.ps1\n→ raw_index.txt\n→ 00_ソース解析レポート.md"] --> S2["② コンテキスト圧縮\n(タスクごと30秒前処理)\nシート限定PDF・Q&A抜粋\nNG行5〜15件TSV\n(総量 100〜150KB以内)"]
+    S1["① Repo Map生成\n(プロジェクト初回のみ)\nExtract-SourceIndex.ps1\n→ raw_index.txt\n→ 00_ソース解析レポート.md"] --> S2["② コンテキスト圧縮\n(タスクごと30秒前処理)\nシート限定PDF・Q&A抜粋\nNG行5〜15件TSV\n(総量 100〜150KB以内)"]
     S2 --> S3["③ 指名読み (Targeted Read)\nプロンプト1でAIが\n重要ファイル5〜8個を指名\n→ Convert-SourceToUtf8Text.ps1\n→ nominated_sources_utf8.txt"]
     S3 --> S4["④ 多角的突合・検証\n指名ソース＋画面証跡直貼り\n(Win+Shift+S → Ctrl+V)\n→ 根拠付き判定表＆最小差分\n→ 人間は Yes / No 承認のみ"]
 ```
@@ -133,7 +133,7 @@ flowchart LR
 
 | ステップ | 実行頻度 | 使用ツール・プロンプト | 出力・投入物 | 守るべき規律（ガードレール） |
 | :--- | :--- | :--- | :--- | :--- |
-| **① Repo Map 生成** | プロジェクト初回（＋大規模改修時のみ更新） | [`Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) ＋ **プロンプト0**（Think Deeper） | `raw_index.txt`（BOMなしUTF-8） → **`00_ソース解析レポート.md`** | 読み取り専用・外部通信ゼロ。巨大ソリューションは `-TargetSubFolder` で絞り込み、120KB前後以下を維持 |
+| **① Repo Map 生成** | プロジェクト初回（＋大規模改修時のみ更新） | [`Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) ＋ **プロンプト0**（Think Deeper） | `raw_index.txt`（BOMなしUTF-8） → **`00_ソース解析レポート.md`** | 読み取り専用・外部通信ゼロ。巨大ソリューションは `-TargetSubFolder` で絞り込み、120KB前後以下を維持 |
 | **② コンテキスト圧縮** | 精査・検証・調査タスクごと（約30秒） | Excel選択シートPDF化・可視セルTSV抜粋ワンライナー | 画面設計書PDF、Q&A抜粋 `.txt`、テスト抜粋 `ut_target_cases.txt` 等 | **1回の投入総量 100〜150KB以内**。Excel貼付画像禁止・取消線/非表示除外・対象5〜15件単位 |
 | **③ 指名読み（Targeted Read）** | タスクごと（プロンプト1→2の間） | **プロンプト1** ＋ [`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) | **`nominated_sources_utf8.txt`**（行番号 `L1:` 付き・BOMなしUTF-8） | AIが指名した **5〜8ファイルのみ** を投入。Shift-JIS自動変換・`.config` 機密自動マスク・Fat Controllerは行範囲スライス |
 | **④ 多角的突合・検証** | タスクごと（プロンプト2〜3） | **プロンプト2**（＋必要時 **プロンプト3**）＋ 画面証跡 `Ctrl + V` 直貼り | 根拠（ファイル名・行番号・設計書項番）付き判定表、回答案、最小差分C#コード | 「すべてに誤りがあり得る」ゼロベース突合。人間は全行読解をやめ、AIの根拠を最終確認して **Yes / No を下すだけ** |
@@ -146,12 +146,12 @@ flowchart LR
 
 共通の初回準備（ステップ①：`00_ソース解析レポート.md` 生成）とデータ前処理（ステップ②：[第2章](02_context-optimization.md)）を済ませたら、現場で直面している課題に応じて以下の3大シナリオへ進む。
 
-| 現場で今起きている課題 | 該当シナリオ・章 | コア手法・出力 | 実践サンプル（架空システム） |
+| 現場で今起きている課題 | 該当シナリオ・章 | コア手法・出力 | 実践サンプル（MVC / WPF / Spring Boot） |
 | :--- | :--- | :--- | :--- |
-| **上流AIが生成した逆引き詳細設計書や不整合チェックシートが大量に降ってきた** | **シナリオ1**：[第4章 逆引き設計書・チェックシートの一括精査](04_reverse-design-verification.md) | 3区分（**区分A**：実不整合 / **区分B**：Q&A未反映 / **区分C**：表記ブレ・過剰・ハルシネーション）自動仕分け＋PM回答案 | ASP.NET MVC [`OrderFlow.Web`](../examples/sample_mvc_analysis_and_4way.md) / WPF [`WarehouseClient.Wpf`](../examples/sample_wpf_analysis_and_4way.md) |
-| **単体テスト結果（NG/未確認）とAI生成含むテスト仕様書・証跡を短時間で精査したい** | **シナリオ2**：[第5章 単体テスト4点突合](05_unit-test-4way-verification.md) | **すべてを疑う4点突合**による5区分判定（**①妥当 / ②ケース誤り・過剰 / ③実施ミス・証跡不備 / ④設計書矛盾 / ⑤ソース不具合**） | [`sample_mvc_analysis_and_4way.md`](../examples/sample_mvc_analysis_and_4way.md) / [`sample_wpf_analysis_and_4way.md`](../examples/sample_wpf_analysis_and_4way.md) |
-| **再現手順・エラー画面から原因を特定し、既存作法を壊さず最小差分で修正したい** | **シナリオ3**：[第6章 ファイル指名型の原因調査と最小差分修正](06_targeted-bug-investigation.md) | 仮説切り分け→必須セット指名→行単位トレース→**既存FW/DI/DB基盤厳守の最小差分＆デグレチェックリスト** | C#技術パターン集は [第3章](03_csharp-architecture-playbook.md) を参照 |
-| **今すぐコピペして実作業を回したい** | [実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md) | 1ページ完結のPowerShell実行手順・前処理表・全シナリオ確定プロンプト集 | — |
+| **上流AIが生成した逆引き詳細設計書や不整合チェックシートが大量に降ってきた** | **シナリオ1**：[第4章 逆引き設計書・チェックシートの一括精査](04_reverse-design-verification.md) | 3区分（**区分A**：実不整合 / **区分B**：Q&A未反映 / **区分C**：表記ブレ・過剰・ハルシネーション）自動仕分け＋PM回答案 | [11 MVC](../examples/11_mvc_scenario1_reverse_design.md) / [21 WPF](../examples/21_wpf_scenario1_reverse_design.md) / [31 Spring Boot](../examples/31_springboot_scenario1_reverse_design.md) |
+| **単体テスト結果（NG/未確認）とAI生成含むテスト仕様書・証跡を短時間で精査したい** | **シナリオ2**：[第5章 単体テスト4点突合](05_unit-test-4way-verification.md) | **すべてを疑う4点突合**による5区分判定（**①妥当 / ②ケース誤り・過剰 / ③実施ミス・証跡不備 / ④設計書矛盾 / ⑤ソース不具合**） | [12 MVC](../examples/12_mvc_scenario2_unit_test_4way.md) / [22 WPF](../examples/22_wpf_scenario2_unit_test_4way.md) / [32 Spring Boot](../examples/32_springboot_scenario2_unit_test_4way.md) |
+| **再現手順・エラー画面から原因を特定し、既存作法を壊さず最小差分で修正したい** | **シナリオ3**：[第6章 ファイル指名型の原因調査と最小差分修正](06_targeted-bug-investigation.md) | 仮説切り分け→必須セット指名→行単位トレース→**既存FW/DI/DB基盤厳守の最小差分＆デグレチェックリスト** | [13 MVC](../examples/13_mvc_scenario3_bug_investigation.md) / [23 WPF](../examples/23_wpf_scenario3_bug_investigation.md) / [33 Spring Boot](../examples/33_springboot_scenario3_bug_investigation.md) |
+| **今すぐコピペして実作業を回したい** | [実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md) | 1ページ完結のPowerShell実行手順・前処理表・全シナリオ確定プロンプト集 | 各技術オンボーディング：[10 MVC](../examples/10_mvc_onboarding.md) / [20 WPF](../examples/20_wpf_onboarding.md) / [30 Spring Boot](../examples/30_springboot_onboarding.md) |
 
 ---
 

@@ -1,6 +1,6 @@
 # 第0章（はじめての方向け）：AI駆動開発の超入門ガイド ―― 専門用語ゼロでわかる「迷わない・疲れない」Copilot活用の第一歩
 
-[README（全体概要）](../README.md) | [実作業チートシート（CHEATSHEET）](../CHEATSHEET.md) | [👉 次へ：10分お試し超入門ハンズオン](../examples/00_onboarding_hands_on_sample.md) | [第1章：思想とPM合意 →](01_concept-and-pm-alignment.md)
+[README（全体概要）](../README.md) | [実作業チートシート（CHEATSHEET）](../CHEATSHEET.md) | [👉 MVC入門（10）](../examples/10_mvc_onboarding.md) | [👉 WPF入門（20）](../examples/20_wpf_onboarding.md) | [👉 Spring Boot入門（30）](../examples/30_springboot_onboarding.md) | [第1章：思想とPM合意 →](01_concept-and-pm-alignment.md)
 
 ---
 
@@ -10,7 +10,7 @@
 > - 「プロンプトとか PowerShell とか聞くと、なんだか難しそうで身構えてしまう」
 > - 「リポジトリのサンプルを開いてみたら、ファイルも専門用語も多くて『うわっ』となった」
 >
-> **大丈夫です。** このページを5分読んで、続く **[10分お試し超入門ハンズオン](../examples/00_onboarding_hands_on_sample.md)** を1回なぞるだけで、「あ、やることってこれだけなんだ！」とスッキリ腑に落ちるように作っています。
+> **大丈夫です。** このページを5分読んで、ご自身の担当技術に合わせた **[10分お試しオンボーディング（ASP.NET MVC［10系］／WPF［20系］／Spring Boot［30系］）](../examples/10_mvc_onboarding.md)** を1回なぞるだけで、「あ、やることってこれだけなんだ！」とスッキリ腑に落ちるように作っています。
 
 ---
 
@@ -24,22 +24,22 @@
 
 ### 後輩に調査をお願いするときの「3ステップ」で理解しよう
 
-たとえば、新しくチームに入った後輩に「この単体テストNGの原因を調べてほしい」と頼む場面を想像してみてください。
+たとえば、新しくチームに入った後輩に「設計書チェックシートの確認」「単体テストNGの原因調査」「不具合の原因特定」をお願いする場面を想像してみてください。どの作業でも、やることは同じ3ステップです。
 
 1. **まず「目次」を渡す**
    - いきなり段ボール箱いっぱいの設計書と何百本ものソースコードを机にドサッと積まれても、後輩は途方に暮れてしまいますよね。
    - だから最初に1回だけ、**「どのフォルダにどんな画面や処理があるか」を書いた1枚の目次メモ** を渡してあげます。
 2. **「どのページを読めばいいか」を先に聞く**
-   - 次に、テストでNGになった項目（数件だけ）を見せて、**「これを調べるには、目次の中のどのファイルを何個読めばよさそう？」** とAI自身に選ばせます（だいたい **5〜8ファイル** に絞ってもらいます）。
+   - 次に、今回調べたい項目（チェック項目・テストNG・不具合メモを数件だけ）を見せて、**「これを調べるには、目次の中のどのファイルを何個読めばよさそう？」** とAI自身に選ばせます（だいたい **5〜8ファイル** に絞ってもらいます）。
 3. **選ばれたページと画面スクショだけを見せて、見比べてもらう**
-   - AIが「この5ファイルを見せてください」と言ってきたら、その5ファイルとエラー画面のスクリーンショットだけを渡して、**「設計書・テスト項目・画面スクショ・コードの4つを見比べて、どこが食い違っているか整理して」** とお願いします。
+   - AIが「この5ファイルを見せてください」と言ってきたら、その5ファイル（必要なら画面のスクリーンショットも）だけを渡して、**「設計書・Q&A・証跡・コードの現物を見比べて、どこが食い違っているか整理して」** とお願いします。
    - するとAIが「〇〇ファイルの26行目がこうなっているので、ここが原因です」と**証拠つきの一覧表**を出してくれます。
    - **人間の仕事は、AIが指差してくれたその数行を目視で確認して「たしかにそうだね（Yes / No）」と判断するだけ** です。
 
 ```mermaid
 flowchart LR
-    S1["ステップ1：目次を渡す\n(最初の1回だけ)\nプロジェクト全体の\nファイル目次メモを作る"] --> S2["ステップ2：読むページを聞く\nAIに「このNGを調べるのに\n必要な5〜8ファイルはどれ？」\nと先に選んでもらう"]
-    S2 --> S3["ステップ3：見比べてもらう\n設計書・テスト・スクショ・\n選ばれたコードの4つを並べて\n食い違いを証拠つきで整理"]
+    S1["ステップ1：目次を渡す\n(最初の1回だけ)\nプロジェクト全体の\nファイル目次メモを作る"] --> S2["ステップ2：読むページを聞く\nAIに「この調査に\n必要な5〜8ファイルはどれ？」\nと先に選んでもらう"]
+    S2 --> S3["ステップ3：見比べてもらう\n設計書・Q&A・証跡・\n選ばれたコードの現物を並べて\n食い違いを証拠つきで整理"]
     S3 --> S4["人間の仕事\nAIが指差した行番号を見て\n「よし、これでいこう」と\nYes / No を出すだけ！"]
 ```
 
@@ -90,7 +90,7 @@ flowchart LR
 cd "C:\Work\OrderFlow"
 ```
 
-4. あとは [`CHEATSHEET.md`](../CHEATSHEET.md) や [`超入門ハンズオン`](../examples/00_onboarding_hands_on_sample.md) のコードブロック右上にある **「コピー」ボタン** を押し、PowerShell 画面で右クリック（または `Ctrl + V`）して `Enter` を押すだけです。
+4. あとは [`CHEATSHEET.md`](../CHEATSHEET.md) や各技術のオンボーディング（[MVC](../examples/10_mvc_onboarding.md) / [WPF](../examples/20_wpf_onboarding.md) / [Spring Boot](../examples/30_springboot_onboarding.md)）のコードブロック右上にある **「コピー」ボタン** を押し、PowerShell 画面で右クリック（または `Ctrl + V`）して `Enter` を押すだけです。
 
 ---
 
@@ -148,15 +148,16 @@ Excel設計書や単体テスト仕様書では、赤字で修正箇所を書い
 
 ```mermaid
 flowchart LR
-    L1["STEP 1：最初の15分\n(今日やること)\n超入門ハンズオンで\n3ファイル・3ケースを体験"] --> L2["STEP 2：実務で1件だけ試す\n(明日やること)\nCHEATSHEET.md を開いて\n手元のNG 1〜3件でコピペ実行"]
-    L2 --> L3["STEP 3：困ったときだけ引く\n(慣れたら辞書づかい)\n第1〜6章やMVC/WPF実戦版を\n必要なページだけ拾い読み"]
+    L1["STEP 1：最初の15分\n(今日やること)\n自分の担当技術の\nオンボーディング＋1シナリオを体験"] --> L2["STEP 2：実務で1件だけ試す\n(明日やること)\nCHEATSHEET.md を開いて\n手元の5件前後でコピペ実行"]
+    L2 --> L3["STEP 3：困ったときだけ引く\n(慣れたら辞書づかい)\n第1〜6章や各技術サンプルを\n必要なページだけ拾い読み"]
 ```
 
 ### STEP 1（最初の15分・今日やること）：安全な練習キットで1回だけ体験する
-いきなり本番の案件フォルダで試すのは緊張しますよね。まずは、**たった3ファイル（各30行ほど）・テスト項目3件だけ** の超シンプルな練習問題で、一通りの流れを体験してみてください。
-デスクトップに練習用のミニフォルダを自動作成して、終わったら1行で綺麗に消せる安全なキットがついています。
+いきなり本番の案件フォルダで試すのは緊張しますよね。まずはご自身の現場で使う技術スタックを1つ選び、**ミニ練習キットで Step 0（目次作成）→ やりたいシナリオ（1〜3）** を体験してみてください。デスクトップに練習用のミニフォルダを自動作成して、終わったら1行で綺麗に消せる安全なキットがついています。
 
-- 👉 **[【超入門ハンズオン】たった3ファイル・3ケースで体験する「はじめてのAI突合」](../examples/00_onboarding_hands_on_sample.md)**
+- 👉 **ASP.NET MVC の方（10系）**：[10: MVC オンボーディング](../examples/10_mvc_onboarding.md) → [11: シナリオ1](../examples/11_mvc_scenario1_reverse_design.md) / [12: シナリオ2](../examples/12_mvc_scenario2_unit_test_4way.md) / [13: シナリオ3](../examples/13_mvc_scenario3_bug_investigation.md)
+- 👉 **WPF の方（20系）**：[20: WPF オンボーディング](../examples/20_wpf_onboarding.md) → [21: シナリオ1](../examples/21_wpf_scenario1_reverse_design.md) / [22: シナリオ2](../examples/22_wpf_scenario2_unit_test_4way.md) / [23: シナリオ3](../examples/23_wpf_scenario3_bug_investigation.md)
+- 👉 **Spring Boot の方（30系）**：[30: Spring Boot オンボーディング](../examples/30_springboot_onboarding.md) → [31: シナリオ1](../examples/31_springboot_scenario1_reverse_design.md) / [32: シナリオ2](../examples/32_springboot_scenario2_unit_test_4way.md) / [33: シナリオ3](../examples/33_springboot_scenario3_bug_investigation.md)
 
 ### STEP 2（実務で1件だけ試す）：チートシートからコピペして本番のNGを1〜3件だけ回す
 ハンズオンで「なるほど、こういう流れか！」と掴めたら、次は実務の案件で試します。
@@ -171,12 +172,12 @@ flowchart LR
 | :--- | :--- |
 | PMやリーダーと「表記ブレ・過剰テストは対象外にしよう」と基準を合意したい・角の立たない返答文が欲しい | [第1章：思想とPM完了基準合意ガイド](01_concept-and-pm-alignment.md) |
 | 巨大Excel設計書・Q&A表・テスト仕様書・証跡画像を30秒で加工するコツを詳しく知りたい | [第2章：トークン制約と投入データ前処理ルール](02_context-optimization.md) |
-| ASP.NET MVC や WPF の現場特有のバグパターン（どのファイルをセットで指名すべきか）を知りたい | [第3章：C# MVC/WPF別ファイル指名パターン](03_csharp-architecture-playbook.md) |
+| ASP.NET MVC / WPF / Spring Boot の現場特有のバグパターン（どのファイルをセットで指名すべきか）を知りたい | [第3章：アーキテクチャ別ファイル指名パターン](03_architecture-playbook.md) |
 | 上流から降ってきた「AI逆引き詳細設計書・大量の不整合チェックシート」を一括で仕分けたい | [第4章（シナリオ1）：逆引き設計書・チェックシート精査](04_reverse-design-verification.md) |
 | 単体テスト結果の検証（すべてを疑う4点突合）を詳しく理解したい | [第5章（シナリオ2）：単体テスト4点突合](05_unit-test-4way-verification.md) |
 | 発生中のバグ原因を行単位で特定し、既存コードを壊さない最小の修正案を作りたい | [第6章（シナリオ3）：ファイル指名型の原因調査と最小差分修正](06_targeted-bug-investigation.md) |
-| 実際の現場に近いフルスペックの見本（中上級編）を見てみたい | [実戦フルサンプル（ASP.NET MVC版）](../examples/sample_mvc_analysis_and_4way.md) / [実戦フルサンプル（WPF版）](../examples/sample_wpf_analysis_and_4way.md) |
-| PowerShell スクリプトの本体中身を自分の目で確認したい | [`Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) / [`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) |
+| 各技術・各シナリオのハンズオン実践例を見たい | MVC：[10〜13](../examples/10_mvc_onboarding.md) / WPF：[20〜23](../examples/20_wpf_onboarding.md) / Spring Boot：[30〜33](../examples/30_springboot_onboarding.md) |
+| PowerShell スクリプトの本体中身を自分の目で確認したい | [`Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) / [`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) |
 
 ---
 
@@ -209,17 +210,17 @@ flowchart LR
 ### Q6. 自分の案件が大きすぎて、最初に作る目次（`raw_index.txt`）が 150KB を超えてしまいました…
 **A.** 大きなシステムではよくあることです。その場合は全フォルダを1回で目次化しようとせず、自分が担当しているプロジェクトのフォルダ名だけを指定して（例：`-TargetSubFolder "OrderFlow.Web"`）絞り込んで出力すれば大丈夫です。詳しいコマンド例は [第2章](02_context-optimization.md) や [`CHEATSHEET.md`](../CHEATSHEET.md) に載っています。
 
-### Q7. 「実戦サンプル（MVC版・WPF版）」を開いたら難しすぎて圧倒されました…全部理解しないと使えませんか？
-**A.** **まったく理解しなくて大丈夫です！**
-[`sample_mvc_analysis_and_4way.md`](../examples/sample_mvc_analysis_and_4way.md) と [`sample_wpf_analysis_and_4way.md`](../examples/sample_wpf_analysis_and_4way.md) は、「現場の複雑なレガシーコードの罠もここまで解ける」ということをお見せするための **中上級者向けのフルスペック見本** です。
-使うプロンプト自体は超入門編も実戦編もまったく同じ4つだけですので、まずは次の「たった3ファイル・3ケースの超入門ハンズオン」だけ気軽に体験してみてください。
+### Q7. 「実践サンプル（10系 / 20系 / 30系）」のファイル数が多くて圧倒されました…全部読まないと使えませんか？
+**A.** **まったく全部読む必要はありません！**
+まずご自身の技術スタックの **オンボーディング1本（[10: MVC](../examples/10_mvc_onboarding.md) / [20: WPF](../examples/20_wpf_onboarding.md) / [30: Spring Boot](../examples/30_springboot_onboarding.md)）** を開き、そこから **今まさに直面しているシナリオ1本（x1 / x2 / x3）** だけ選んで体験すればOKです。使う手順はどのシナリオでも「目次→指名→突合」の同じ流れです。
 
 ---
 
 ## さあ、10分だけ体験してみましょう！
 
-準備はこれで完了です。次のページでは、**たった3ファイル・テスト3件** のシンプルな題材を使って、「AIに目次を渡し、ファイルを指名させ、バグと勘違いを一瞬で見抜いてもらう」体験を紙芝居のように一歩ずつ進めます。
+準備はこれで完了です。ご自身の業務に近い技術スタックを選んで、練習キットで基本の流れ（Step 0）を体験し、続けてシナリオ1〜3の中から試したいテーマへ進んでください。
 
-- 👉 **[【超入門ハンズオン】たった3ファイル・3ケースで体験する「はじめてのAI突合」へ進む](../examples/00_onboarding_hands_on_sample.md)**
-- 👉 すぐに実務でコピペしたい方はこちら：**[実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md)**
-- 👉 トップページへ戻る：**[README.md](../README.md)**
+- 👉 **[10: ASP.NET MVC オンボーディング（OrderFlow.Web）](../examples/10_mvc_onboarding.md)**
+- 👉 **[20: WPF オンボーディング（WarehouseClient.Wpf）](../examples/20_wpf_onboarding.md)**
+- 👉 **[30: Spring Boot オンボーディング（ProcureFlow.Boot）](../examples/30_springboot_onboarding.md)**
+- 👉 すぐに実務でコピペしたい方はこちら：**[実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md)** | **[README.md](../README.md)**

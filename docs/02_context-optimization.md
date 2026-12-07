@@ -1,6 +1,6 @@
 # 第2章：Web版 M365 Copilot のトークン制約（内部RAG落ち回避）と投入データ前処理ルール
 
-[← 前章：第1章 思想とPM完了基準合意](01_concept-and-pm-alignment.md) | [README（全体概要）](../README.md) | [実作業チートシート（CHEATSHEET）](../CHEATSHEET.md) | [次章：第3章 C# MVC/WPF 指名パターン →](03_csharp-architecture-playbook.md)
+[← 前章：第1章 思想とPM完了基準合意](01_concept-and-pm-alignment.md) | [README（全体概要）](../README.md) | [実作業チートシート（CHEATSHEET）](../CHEATSHEET.md) | [次章：第3章 アーキテクチャ別指名パターン →](03_architecture-playbook.md)
 
 ---
 
@@ -65,8 +65,8 @@ SI現場の単体テストエビデンスは「1ケースごとにフル画面�
 | **画面設計書・機能設計書**（Excel） | ・1機能1ブックならそのまま添付<br>・複数機能ブックや画面図に番号吹き出しがある場合は**対象シートのみPDF出力**して添付 | 他機能ノイズの除外・画面図と項目表の対応維持 |
 | **詳細設計書**（AI逆生成含む） | 単一機能ならそのまま添付（全機能合算なら対象パートのみ `.txt` 抜粋） | 不要トークンの削減 |
 | **仕様確認シート・Q&A表・議事録** | 件数が少なければそのまま添付。他機能混在や**取消線**が多い場合は、対象機能かつ有効な行のみフィルタして `.txt` 抜粋 | 設計書未反映の仕様補完・取消線データの誤読防止 |
-| **DB定義・メッセージ定義** | 対象機能が参照するテーブル定義やメッセージ定数（`.resx` 等）のみ `.txt` 抜粋 | 型・桁制約および画面表示文言の正確な突合 |
-| **ソースコード**（C# MVC / WPF） | ・初回のみ『00_ソース解析レポート.md』を作成<br>・各調査時は**AIが指名した実ファイル（5〜8個）のみ添付**（※Shift-JIS文字化け・添付制限時はUTF-8 `.txt` 化） | チャンク落ち防止・探索負荷の削減 |
+| **DB定義・メッセージ定義** | 対象機能が参照するテーブル定義やメッセージ定数（`.resx` / `messages.properties` 等）のみ `.txt` 抜粋 | 型・桁制約および画面表示文言の正確な突合 |
+| **ソースコード**（MVC / WPF / Spring Boot） | ・初回のみ『00_ソース解析レポート.md』を作成<br>・各調査時は**AIが指名した実ファイル（5〜8個）のみ添付**（※Shift-JIS文字化け・添付制限時はUTF-8 `.txt` 化） | チャンク落ち防止・探索負荷の削減 |
 | **単体テスト仕様書**（結果入） | `.xlsx` 丸ごとは避け、**検証したいNG・未確認行（5〜15件単位）のみフィルタ**し、ヘッダ行ごと `.txt`（TSV）にコピペ保存（※文字色等で区別された確認済・対象外行は除外） | OK済み数百行によるトークン浪費（90%以上）と文字色情報の消失回避 |
 | **テストエビデンス**（画面証跡） | Excel添付は避け、検証対象ケースの画面キャプチャを **`Win + Shift + S` で切り取りチャット欄へ直接 `Ctrl + V` 貼付**（1回3〜5枚目安） | Excelシート上の貼付画像がテキスト抽出時に無視される仕様の回避 |
 
@@ -247,21 +247,21 @@ C#ソリューション（`OrderFlow.Web` / `WarehouseClient.Wpf` 等）を制�
 
 | 段階 | 使用スクリプト | 実行タイミング | 出力物と役割 |
 | :--- | :--- | :--- | :--- |
-| **第1段階：Repo Map 生成** | [`../scripts/Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) | プロジェクト初回（＋大きな画面追加時のみ） | ソリューション全体から `bin/obj/packages/node_modules/*.Designer.cs/jQuery等` を自動除外し、型・ルーティング・DataAnnotations・`{Binding}`・`ViewBag`・`StringBuilder`・`.resx` 等だけを抽出した **`raw_index.txt`** を生成 → プロンプト0で **`00_ソース解析レポート.md`** へ変換する。 |
-| **第2段階：指名読み（Targeted Read）変換** | [`../scripts/Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) | 精査・検証・調査タスクごと（プロンプト1→2の間） | Copilotがプロンプト1で指名した **5〜8ファイルだけ** を、Shift-JIS自動判別＋行番号 `L1:` 付き＋`.config` 機密自動マスク済みの **BOMなしUTF-8 `.txt`（既定：`nominated_sources_utf8.txt`）** へ一括変換する。100KB / 150KB 超過時にはサイズ警告も表示。 |
+| **第1段階：Repo Map 生成** | [`../scripts/Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) | プロジェクト初回（＋大きな画面追加時のみ） | ソリューション／プロジェクト全体から `bin/obj/packages/target/build/node_modules/*.Designer.cs/jQuery等` を自動除外し、型・ルーティング・DataAnnotations/`@Valid`・`{Binding}`・`ViewBag`・`Mapper.xml`・`.resx`/`.properties` 等だけを抽出した **`raw_index.txt`** を生成 → プロンプト0で **`00_ソース解析レポート.md`** へ変換する。 |
+| **第2段階：指名読み（Targeted Read）変換** | [`../scripts/Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) | 精査・検証・調査タスクごと（プロンプト1→2の間） | Copilotがプロンプト1で指名した **5〜8ファイルだけ** を、Shift-JIS自動判別＋行番号 `L1:` 付き＋設定ファイル（`.config`/`.properties`/`.yml`）機密自動マスク済みの **BOMなしUTF-8 `.txt`（既定：`nominated_sources_utf8.txt`）** へ一括変換する。100KB / 150KB 超過時にはサイズ警告も表示。 |
 
 > [!IMPORTANT]
 > **エンコーディングとセキュリティの厳格な設計（Windows PowerShell 5.1 対策）**
 > - **スクリプト本体（`.ps1`）**：Windows PowerShell 5.1 で日本語コメントを含む `.ps1` を直接実行した際のCP932誤認パースエラーを防ぐため、**UTF-8（BOM付き）＋CRLF** で保存されている。
 > - **スクリプト出力（`raw_index.txt` / `nominated_sources_utf8.txt` 等）**：Web版 M365 Copilot Chat での文字化け・先頭文字化けを防ぐため、入力ソースが Shift-JIS（CP932）・UTF-8（BOMあり/なし）・UTF-16（LE/BE）のいずれであっても自動判別し、常に **BOMなしUTF-8** で書き出す。
-> - **完全読み取り専用・外部通信ゼロ・機密自動マスク**：既存ソースを一切変更せず、外部ネットワーク通信も行わない。さらに `Web.config` / `App.config` / `appsettings.json` に含まれる接続文字列パスワード等の機密値は既定で自動マスクされる（`-MaskSecrets $true`）。
+> - **完全読み取り専用・外部通信ゼロ・機密自動マスク**：既存ソースを一切変更せず、外部ネットワーク通信も行わない。さらに `Web.config` / `App.config` / `appsettings.json` / `application.properties` / `application.yml` に含まれる接続文字列パスワード等の機密値は既定で自動マスクされる（`-MaskSecrets $true`）。
 
 ---
 
-### 5-2. `Extract-CSharpSourceIndex.ps1` の確定パラメータと実行例
+### 5-2. `Extract-SourceIndex.ps1` の確定パラメータと実行例
 
 - **確定パラメータ一覧**：
-  - `-SolutionRoot <string>`：走査対象のソリューションルートパス（既定値：カレントディレクトリ `(Get-Location).Path`）
+  - `-SolutionRoot <string>`（別名：`-ProjectRoot`）：走査対象のソリューション／プロジェクトルートパス（既定値：カレントディレクトリ `(Get-Location).Path`）
   - `-OutputPath <string>`：出力先フルパス（既定値：デスクトップの `raw_index.txt`）
   - `-TargetSubFolder <string>`：巨大モノリス環境で出力が 120KB を超える場合に、対象プロジェクト（例：`OrderFlow.Web`）だけに絞り込む相対サブフォルダ名
   - `-MaxLineLength <int>`：抽出1行あたりの最大文字数（既定値：`180`）
@@ -269,11 +269,11 @@ C#ソリューション（`OrderFlow.Web` / `WarehouseClient.Wpf` 等）を制�
 
 #### 標準CLI実行例（`.ps1` ファイル実行が可能な環境）
 ```powershell
-# ソリューションルートを指定してデスクトップに raw_index.txt（BOMなしUTF-8）を生成する
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+# ソリューション／プロジェクトルートを指定してデスクトップに raw_index.txt（BOMなしUTF-8）を生成する
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
 
 # 120KB超過の巨大ソリューションで対象プロジェクトのみに絞り込む場合
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
 ```
 
 #### VDI制約環境（`.ps1` 保存・実行制限時）のコンソール直接貼り付け実行例
@@ -283,9 +283,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharp
 # 1. ソリューションフォルダへ移動
 Set-Location "C:\Work\OrderFlow"
 
-# 2. Extract-CSharpSourceIndex.ps1 の全文を & { ... } で囲んで貼り付け実行（ファイル保存・ExecutionPolicy変更不要）
+# 2. Extract-SourceIndex.ps1 の全文を & { ... } で囲んで貼り付け実行（ファイル保存・ExecutionPolicy変更不要）
 & {
-    # ←ここに scripts/Extract-CSharpSourceIndex.ps1 の中身をそのまま貼り付け
+    # ←ここに scripts/Extract-SourceIndex.ps1 の中身をそのまま貼り付け
 } -SolutionRoot "C:\Work\OrderFlow"
 ```
 
@@ -316,10 +316,12 @@ OrderFlow.Web/Logics/ShipmentLogic.cs
 OrderFlow.Web/Common/BaseController.cs
 OrderFlow.Web/Resources/Messages.resx
 '@
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 
 # パターンB：個別ファイル（01_ShipmentController.cs.txt 等）としてデスクトップに出力したい場合（-SplitFiles）
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated -SplitFiles
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard -SplitFiles
 
 # パターンC：Copilotの指名リストをコピー（Ctrl+C）した状態でクリップボードから直接変換する場合（-UseClipboard）
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
@@ -334,9 +336,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 > OrderFlow.Web/Models/ShipmentEntryViewModel.cs
 > OrderFlow.Web/Common/BaseController.cs
 > '@
-> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+> Set-Clipboard -Value $nominated
+> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 > ```
-> VDI環境で `.ps1` ファイル実行が制限されている場合は、`Extract-CSharpSourceIndex.ps1` と同様に `& { <Convert-SourceToUtf8Text.ps1 の全文> } -SolutionRoot "C:\Work\OrderFlow" -UseClipboard` としてコンソールへ直接貼り付けて実行できる。
+> VDI環境で `.ps1` ファイル実行が制限されている場合は、`Extract-SourceIndex.ps1` と同様に `& { <Convert-SourceToUtf8Text.ps1 の全文> } -SolutionRoot "C:\Work\OrderFlow" -UseClipboard` としてコンソールへ直接貼り付けて実行できる。
 
 ---
 
@@ -355,11 +358,11 @@ Web版 M365 Copilot Chat（Think Deeper）の送信ボタンを押す直前に�
 
 ## 次章へ進む
 
-投入データの前処理ルールが整ったら、次は C# の **ASP.NET MVC（`OrderFlow.Web`）** と **WPF（`WarehouseClient.Wpf`）** それぞれで「どのファイルセットを指名しないと重大バグを見逃すか」というアーキテクチャ別の重点検証パターンへ進む。
+投入データの前処理ルールが整ったら、次は **ASP.NET MVC（`OrderFlow.Web`）**・**WPF（`WarehouseClient.Wpf`）**・**Spring Boot（`ProcureFlow.Boot`）** それぞれで「どのファイルセットを指名しないと重大バグを見逃すか」というアーキテクチャ別の重点検証パターンへ進む。
 
-- 👉 **[第3章：ASP.NET MVC / WPF 別のファイル指名パターンと重点検証ポイント](03_csharp-architecture-playbook.md)**
+- 👉 **[第3章：ASP.NET MVC / WPF / Spring Boot 別のファイル指名パターンと重点検証ポイント](03_architecture-playbook.md)**
 - 👉 各実践シナリオへ直接進む：
   - **[第4章（シナリオ1）：逆引き詳細設計書・要確認チェックシートの一括精査](04_reverse-design-verification.md)**
   - **[第5章（シナリオ2）：解析レポート起点のファイル指名＋単体テスト4点突合](05_unit-test-4way-verification.md)**
   - **[第6章（シナリオ3）：ファイル指名型の原因調査と既存作法厳守の最小差分修正](06_targeted-bug-investigation.md)**
-- 👉 **[実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md)** | **[実践サンプル（MVC）](../examples/sample_mvc_analysis_and_4way.md)** | **[実践サンプル（WPF）](../examples/sample_wpf_analysis_and_4way.md)**
+- 👉 **[実作業チートシート（CHEATSHEET.md）](../CHEATSHEET.md)** | **[MVC入門](../examples/10_mvc_onboarding.md)** | **[WPF入門](../examples/20_wpf_onboarding.md)** | **[Spring Boot入門](../examples/30_springboot_onboarding.md)**

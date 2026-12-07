@@ -2,7 +2,7 @@
 
 > **ナビゲーション**：[トップ（README）](../README.md) ｜ [1ページ実作業チートシート](../CHEATSHEET.md) ｜ [← 前章：第5章（シナリオ2）](05_unit-test-4way-verification.md) ｜ [次章：第7章 PM・ステークホルダー向け解説ガイド →](07_pm-stakeholder-assurance-guide.md)
 >
-> **関連リファレンス**：[第1章：設計思想とPM合意](01_concept-and-pm-alignment.md) ｜ [第2章：コンテキスト圧縮・前処理](02_context-optimization.md) ｜ [第3章：ASP.NET MVC / WPF 重点検証観点](03_csharp-architecture-playbook.md) ｜ [MVC実践サンプル（OrderFlow.Web）](../examples/sample_mvc_analysis_and_4way.md) ｜ [WPF実践サンプル（WarehouseClient.Wpf）](../examples/sample_wpf_analysis_and_4way.md)
+> **関連リファレンス**：[第1章：設計思想とPM合意](01_concept-and-pm-alignment.md) ｜ [第2章：コンテキスト圧縮・前処理](02_context-optimization.md) ｜ [第3章：MVC / WPF / Spring Boot 重点検証観点](03_architecture-playbook.md) ｜ [13: MVC実践](../examples/13_mvc_scenario3_bug_investigation.md) ｜ [23: WPF実践](../examples/23_wpf_scenario3_bug_investigation.md) ｜ [33: Spring Boot実践](../examples/33_springboot_scenario3_bug_investigation.md)
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TD
 
 | 投入データ | 揃え方・加工のコツ | 狙い・注意点 |
 | :--- | :--- | :--- |
-| **`00_ソース解析レポート.md`** | 初回に [`Extract-CSharpSourceIndex.ps1`](../scripts/Extract-CSharpSourceIndex.ps1) → プロンプト0 で作成したものをそのまま再利用 | AIが継承元の `BaseController` / `BaseViewModel` や共通 `DbManager` / `DbExecutor` を含めて即座にファイル指名できるようにする |
+| **`00_ソース解析レポート.md`** | 初回に [`Extract-SourceIndex.ps1`](../scripts/Extract-SourceIndex.ps1) → プロンプト0 で作成したものをそのまま再利用 | AIが継承元の `BaseController` / `BaseViewModel` や共通 `DbManager` / `DbExecutor` / `@Transactional` / `*Mapper.xml` を含めて即座にファイル指名できるようにする |
 | **再現手順・発生条件・例外ログ抜粋（`.txt`）** | ・**操作文脈を省略しない**：遷移元画面、ボタン押下か `F5` キーか、フォーカス移動前か、二重押下か、入力値を箇条書きで明記<br>・例外スタックトレースは **エラー発生時刻の前後30〜50行のみ** を抜粋（数MBのログ丸投げ厳禁） | WPFの `LostFocus` やMVCの `TempData` 消失は「操作順の1行メモ」がないと原因特定できない |
 | **エラー画面キャプチャ** | Excel等へ貼らず、**`Win + Shift + S` → チャット欄へ直接 `Ctrl + V` 貼付**（1回3〜5枚目安） | エラー文言（`MSG_E004` 等）、入力中の値、画面URL／タイトルを視覚的に読ませる |
 | **指名ソース一式（`nominated_sources_utf8.txt`）** | S3-1の指名リストを [`Convert-SourceToUtf8Text.ps1`](../scripts/Convert-SourceToUtf8Text.ps1) で行番号付き **BOMなしUTF-8 `.txt`** へ変換（Shift-JIS自動判別対応） | 100KB超のFat Controllerは `path:start-end` で行スライスして内部RAGチャンク落ちを防ぐ |
@@ -69,7 +69,8 @@ OrderFlow.Web/Scripts/app/shipment-entry.js
 OrderFlow.Web/Common/BaseController.cs
 OrderFlow.Web/Web.config
 '@
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 
 # パターンB：S3-1の回答にあるファイル一覧をコピー（Ctrl+C）してクリップボードから直接変換
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
@@ -94,9 +95,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 添付した『00_ソース解析レポート.md』、事象・再現手順メモ、エラー画面キャプチャを読み込み、以下の2点を出力してください。
 
 1. 現時点で想定される原因仮説の切り分け（①画面UI・JS・XAMLバインディング層 / ②業務ロジック・状態引き継ぎ層 / ③共通基盤・DB・文字コード層 / ④マスタデータ・環境設定・古い資材などの非コード要因）
-2. 原因を特定するために全文を読み込むべきソースコードのファイルパス一覧（対象画面一式に加え、継承元の BaseController / BaseViewModel、共通DB基盤 DbManager / DbExecutor、画面固有 .js / Converter / .resx も含め、優先度順で最大5〜8ファイル程度）
+2. 原因を特定するために全文を読み込むべきソースコードのファイルパス一覧（対象画面一式に加え、継承元の BaseController / BaseViewModel、共通DB基盤 DbManager / DbExecutor、画面固有 .js / Converter / *Mapper.xml / .resx・messages.properties も含め、優先度順で最大5〜8ファイル程度）
 
-※ASP.NET MVCの場合は「Controller + ViewModel + .cshtml + 画面固有.js」、WPFの場合は「.xaml + .xaml.cs（省略禁止） + ViewModel + 関連Converter」をセットで候補に含めてください。
+※ASP.NET MVCの場合は「Controller + ViewModel + .cshtml + 画面固有.js」、WPFの場合は「.xaml + .xaml.cs（省略禁止） + ViewModel + 関連Converter」、Spring Bootの場合は「Controller + Form + Thymeleaf .html + 画面固有.js + Service + *Mapper.xml（省略禁止）」をセットで候補に含めてください。
 ※この時点では推測で原因や修正コードを断定せず、指名ファイルごとの確認観点のみを出してください。
 ~~~
 
@@ -130,15 +131,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 
 ### Step 3：【シナリオ3】プロンプト3（S3-3）：既存アーキテクチャ厳守の最小差分修正コード＆デグレ影響チェックリスト
 
-**①ソースコードの不具合** と確定したケースについて、同一スレッドで以下を送信します。`[例：...]` の箇所だけ実際のターゲットフレームワーク（例：`C# 7.3 / .NET Framework 4.8 / ASP.NET MVC 5` または `C# 7.3 / .NET Framework 4.8 / WPF`）へ書き換えてください。
+**①ソースコードの不具合** と確定したケースについて、同一スレッドで以下を送信します。`[例：...]` の箇所だけ実際のターゲットフレームワーク（例：`C# 7.3 / .NET Framework 4.8 / ASP.NET MVC 5`、`C# 7.3 / .NET Framework 4.8 / WPF`、または `Java 17 / Spring Boot 3.x / Thymeleaf + MyBatis`）へ書き換えてください。
 
 ~~~text
 特定されたソース不具合について、以下の【既存アーキテクチャ厳守ルール】に従って最小差分の修正案を作成してください。
 
 【既存アーキテクチャ厳守ルール（絶対遵守）】
-1. 現行ターゲットフレームワーク（[例：C# / .NET Framework 4.8 / ASP.NET MVC 5 または WPF]）でそのままコンパイル可能な構文のみを使用すること（勝手に最新C#構文や全面的な async/await 化を持ち込まない）。
-2. 新規NuGetパッケージ（EF Core / Dapper / DIコンテナ / MVVMライブラリ等）の追加、クラス分割、デザインパターン変更などのリファクタリングは一切行わないこと。
-3. 既存の実装作法（DI有無、BaseController / BaseViewModel の継承規約、DbManager / DbExecutor のトランザクション・例外処理、WPFのコードビハインド混在構造、StringBuilder パラメータ化SQL、DataTable / DataRow の DBNull ガード、.resx メッセージ参照）を100%踏襲し、変更行数を最小限に抑えること。
+1. 現行ターゲットフレームワーク（[例：C# / .NET Framework 4.8 / ASP.NET MVC 5・WPF、または Java 17 / Spring Boot 3.x / Thymeleaf + MyBatis]）でそのままコンパイル可能な構文のみを使用すること（勝手に最新構文や全面的な非同期/リアクティブ化を持ち込まない）。
+2. 新規パッケージ・ライブラリ（EF Core / Dapper / JPA / WebFlux / 新規DIコンテナ / MVVMライブラリ等）の追加、クラス分割、デザインパターン変更などのリファクタリングは一切行わないこと。
+3. 既存の実装作法（DI有無、BaseController / BaseViewModel の継承規約、DbManager / DbExecutor・MyBatis Mapper・@Transactional のトランザクション/例外処理、WPFのコードビハインド混在構造、StringBuilder パラメータ化SQL・XML動的SQL、DataTable / DataRow の DBNull ガード、.resx / messages.properties 参照）を100%踏襲し、変更行数を最小限に抑えること。
 
 【出力項目】
 1. 修正方針サマリ（既存構造を壊さず最小リスクで直すポイント）
@@ -146,7 +147,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 3. デグレ防止・横展開影響チェックリスト
    ・ASP.NET MVCの場合：エラー再描画時の ViewBag/ViewData 再設定、HiddenFor 保持、disabled/[Bind] 影響、画面JSとModelStateの二重検証整合
    ・WPFの場合：Bindingパス一致、UpdateSourceTrigger の反映タイミング、.xaml.cs イベントハンドラとの二重発火・競合、DataGrid SelectedItem の未選択（null）ガード
-   ・共通メソッド／DAOを変更した場合：呼び出し元の他画面・バッチへの影響と再テストすべき観点
+   ・Spring Bootの場合：BindingResult・業務エラー再描画時の Model 選択肢再設定、th:field hidden（version等）保持、@Transactional(rollbackFor) 範囲、MyBatis XML <if test> のOGNL型比較
+   ・共通メソッド／DAO／Mapperを変更した場合：呼び出し元の他画面・バッチへの影響と再テストすべき観点
 ~~~
 
 ---
@@ -351,7 +353,24 @@ decimal qty = row.IsNull("AVAILABLE_QTY") ? 0m : Convert.ToDecimal(row["AVAILABL
 
 ---
 
-### 4-4. 共通メソッド・DAO修正時の「呼び出し元横展開（デグレ影響）」確認手順
+### 4-4. 実例4：Spring Boot（`ProcureFlow.Boot`）— MyBatis OGNL 1文字比較罠・`@Transactional` ロールバック漏れ・再描画 `Model` 欠落
+
+#### 発生事象
+購買・発注登録／検索画面（`ProcureFlow.Boot`）で、①発注区分 `'1'`（通常発注）で絞り込み検索しても条件が無視され全件返ってくる、②業務エラー再描画時にプルダウンが空になり再送信時に `version` が `null` になる、③外部連携の検査例外発生時に途中のDB更新がコミットされてしまう。
+
+#### ❌ NG修正例（制約なしで頼んだ場合の「JPA/WebFlux お節介リファクタ事故」）
+- 既存の MyBatis XML（`PurchaseOrderMapper.xml`）を破棄して Spring Data JPA（`@Entity` + `JpaRepository`）へ全面書き換えを提案する。
+- または従来の Thymeleaf SSR 画面を REST API（`@RestController` + JSON）へ勝手に設計変更する。
+
+#### ✅ OK最小差分修正例（S3-3適用：Spring MVC + Thymeleaf + MyBatis 厳守）
+
+1. **`src/main/resources/mapper/PurchaseOrderMapper.xml`**：`<if test="orderType != null and orderType == '1'">` を `<if test="orderType != null and orderType == '1'.toString()">` へ1行修正（OGNL `char` 評価を回避）。
+2. **`PurchaseOrderService.java`**：`@Transactional` に `(rollbackFor = Exception.class)` を明示追加。
+3. **`PurchaseOrderController.java` / `entry.html`**：エラー分岐へ `populateSelectLists(model);` を1行追加し、`<input type="hidden" th:field="*{version}" />` を1行追加。
+
+---
+
+### 4-5. 共通メソッド・DAO・Mapper修正時の「呼び出し元横展開（デグレ影響）」確認手順
 
 `Logic` / `Dao` / `Converter` / `BaseController` / `DbManager` / `DbExecutor` のような共通部品を1行でも修正した場合、**不具合が出た1画面・1ケースだけ再テストしてクローズするのは厳禁**です。以下の3ステップで横展開影響を確認してから修正を確定させてください。
 
@@ -385,7 +404,9 @@ decimal qty = row.IsNull("AVAILABLE_QTY") ? 0m : Convert.ToDecimal(row["AVAILABL
 | PM・品質管理・顧客へ本手法の安全性・品質担保・生産性を説明し導入合意を取りたい | **関係者向け解説＆説明テンプレ** | [第7章：PM・ステークホルダー向け「品質担保・安全性・生産性」解説ガイド](07_pm-stakeholder-assurance-guide.md) |
 | 実作業中にコマンドとプロンプトだけを1秒でコピペしたい | **全シナリオ統合チートシート** | [CHEATSHEET.md](../CHEATSHEET.md) |
 
-> **次章＆完全版エンドツーエンド実践サンプル**：
+> **次章＆技術スタック別エンドツーエンド実践サンプル**：
 > - 次章：[第7章：PM・ステークホルダー向け「品質担保・安全性・生産性」解説ガイド](07_pm-stakeholder-assurance-guide.md)
-> - ASP.NET MVC（`OrderFlow.Web`）の実例：[sample_mvc_analysis_and_4way.md](../examples/sample_mvc_analysis_and_4way.md)
-> - WPF（`WarehouseClient.Wpf`）の実例：[sample_wpf_analysis_and_4way.md](../examples/sample_wpf_analysis_and_4way.md)
+> - シナリオ3 実践ハンズオン（3スタック別）：
+>   - [13: ASP.NET MVC（OrderFlow.Web）](../examples/13_mvc_scenario3_bug_investigation.md)
+>   - [23: WPF（WarehouseClient.Wpf）](../examples/23_wpf_scenario3_bug_investigation.md)
+>   - [33: Spring Boot（ProcureFlow.Boot）](../examples/33_springboot_scenario3_bug_investigation.md)
