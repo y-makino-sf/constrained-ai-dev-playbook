@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     M365 Copilot（プロンプト1）から指名された複数のソースファイルを、文字化けのない「UTF-8（BOMなし）.txt」へ一括変換する読み取り専用スクリプト。
 
@@ -29,7 +29,7 @@
     クリップボードにコピーした Copilot の指名ファイル一覧テキストからパスを読み取って変換します（別名: -FromClipboard）。
 
 .PARAMETER SolutionRoot
-    相対パスの基準となるソリューションまたはプロジェクトのルートフォルダ（既定値：カレントディレクトリ）。
+    相対パスの基準となるソリューションまたはプロジェクトのルートフォルダ（別名: -ProjectRoot、既定値：カレントディレクトリ）。
 
 .PARAMETER OutputDirectory
     出力先フォルダ（既定値：デスクトップ）。
@@ -74,6 +74,7 @@ param(
     [switch]$UseClipboard,
 
     [Parameter()]
+    [Alias('ProjectRoot')]
     [string]$SolutionRoot = (Get-Location).Path,
 
     [Parameter()]
@@ -207,6 +208,22 @@ begin {
                 $masked,
                 '(?i)("(?:Password|Pwd|Secret|ClientSecret|ApiKey|Token|AccessKey|AccountKey)"\s*:\s*")[^"]*(")',
                 '${1}***MASKED***${2}'
+            )
+        }
+        # .properties ではパスワード・シークレット系キー値をマスク
+        elseif ($Extension -eq '.properties') {
+            $masked = [regex]::Replace(
+                $masked,
+                '(?im)^(\s*[^\r\n#=:]*(?:Password|Passwd|Pwd|Secret|ApiKey|Api_Key|Token|AccessKey|Client-Secret)[^\r\n#=:]*\s*[=:]\s*)[^\r\n]+',
+                '${1}***MASKED***'
+            )
+        }
+        # .yml / .yaml ではパスワード・シークレット系キー値をマスク
+        elseif ($Extension -in '.yml', '.yaml') {
+            $masked = [regex]::Replace(
+                $masked,
+                '(?im)^(\s*[\w\-\.]*(?:Password|Passwd|Pwd|Secret|ApiKey|Api-Key|Token|Access-Key|Client-Secret)[\w\-\.]*\s*:\s*)[^\r\n#]+',
+                '${1}***MASKED***'
             )
         }
 
@@ -348,7 +365,7 @@ end {
             else {
                 # 3) Copilot が先頭プロジェクトフォルダ名を省略した場合の部分一致フォールバック検索
                 if ($null -eq $repoFileCache) {
-                    $excludedSegs = @('bin', 'obj', 'packages', '.git', '.vs', '.vscode', 'node_modules', 'TestResults', '_tmp')
+                    $excludedSegs = @('bin', 'obj', 'packages', '.git', '.vs', '.vscode', 'node_modules', 'TestResults', '_tmp', 'target', 'build', '.gradle', '.mvn', '.idea', '.settings', 'out')
                     $repoFileCache = @(
                         Get-ChildItem -LiteralPath $resolvedRoot -Recurse -File | Where-Object {
                             $relSegs = $_.FullName.Substring($resolvedRoot.Length).TrimStart('\', '/') -split '[\\/]'

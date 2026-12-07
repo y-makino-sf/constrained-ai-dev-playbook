@@ -1,6 +1,6 @@
-﻿<#
+<#
 .SYNOPSIS
-    C# ソリューション（ASP.NET MVC / WPF / 共通基盤）から Web版 M365 Copilot 用の軽量ソース構造リスト（raw_index.txt）を抽出します。
+    C#（ASP.NET MVC / WPF）・Java（Spring Boot）ソリューション／プロジェクトから Web版 M365 Copilot 用の軽量ソース構造リスト（raw_index.txt）を抽出します。
 
 .DESCRIPTION
     制約環境（VDI・拡張機能不可・Web版 Microsoft 365 Copilot Chat のみ利用可）において、
@@ -10,11 +10,11 @@
     - 完全読み取り専用・外部モジュール不要・外部ネットワーク通信ゼロ（既存ソースを一切変更しません）
     - Shift-JIS（CP932）/ UTF-8（BOMあり・なし）/ UTF-16（LE・BE）を自動判別し、文字化けなしで抽出
     - 出力ファイル（既定：デスクトップの raw_index.txt）は常に「BOMなし UTF-8」で保存
-    - Web.config / App.config の接続文字列（connectionStrings）やパスワード系設定値を自動マスク
-    - bin / obj / packages / node_modules / 自動生成コード / jQuery等の外部JSライブラリを自動除外
+    - Web.config / App.config / application.properties / application.yml の接続文字列やパスワード系設定値を自動マスク
+    - bin / obj / packages / target / build / .gradle / node_modules / 自動生成コード / jQuery等の外部JSライブラリを自動除外
 
 .PARAMETER SolutionRoot
-    走査対象のソリューションまたはプロジェクトのルートフォルダパス。既定値はカレントディレクトリです。
+    走査対象のソリューションまたはプロジェクトのルートフォルダパス（別名: -ProjectRoot）。既定値はカレントディレクトリです。
 
 .PARAMETER OutputPath
     抽出結果テキストの出力先フルパス。既定値はデスクトップの raw_index.txt です。
@@ -29,11 +29,15 @@
     1ファイルあたりの最大抽出行数（Fat Controller 等での肥大化防止用）。既定値は 120 です。
 
 .EXAMPLE
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+
+.EXAMPLE
+    # Spring Boot プロジェクトで -ProjectRoot 指定する場合
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -ProjectRoot "C:\Work\ProcureFlow"
 
 .EXAMPLE
     # 巨大ソリューションで対象プロジェクトのみに絞り込む場合
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
 
 .EXAMPLE
     # VDI環境で .ps1 ファイル実行が制限されている場合（コンソール直接貼り付け）
@@ -42,6 +46,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
+    [Alias('ProjectRoot')]
     [string]$SolutionRoot = (Get-Location).Path,
 
     [Parameter()]
@@ -189,7 +194,7 @@ function Protect-ConnectionStringValue {
     # Key=Value 形式の機密項目をマスク
     $masked = [regex]::Replace(
         $masked,
-        '(?i)\b(Password|Pwd|Secret|ClientSecret|AccountKey|SharedAccessKey|AccessKey|ApiKey|Token|User\s*ID|Uid)\s*=\s*[^;"'']+',
+        '(?i)\b(Password|Passwd|Pwd|Secret|ClientSecret|AccountKey|SharedAccessKey|AccessKey|ApiKey|Token|User\s*ID|Uid)\s*=\s*[^;"''&\s]+',
         '$1=***MASKED***'
     )
 
@@ -247,7 +252,7 @@ function Test-ExcludedSourceFile {
             return $true
         }
         # lib/ や vendor/ 配下の外部スクリプトを除外
-        if ($RelativePath -match '(?i)(^|/)(lib|vendor|packages|node_modules)/') {
+        if ($RelativePath -match '(?i)(^|/)(lib|vendor|packages|node_modules|webjars)/') {
             return $true
         }
         # 代表的なサードパーティ製JSライブラリを除外
@@ -255,9 +260,28 @@ function Test-ExcludedSourceFile {
             return $true
         }
     }
+    elseif ($ext -eq '.html') {
+        if ($RelativePath -match '(?i)(^|/)(lib|vendor|packages|node_modules|webjars)/') {
+            return $true
+        }
+    }
     elseif ($ext -eq '.config') {
-        # NuGet パッケージ一覧は除外
-        if ($name -ieq 'packages.config') {
+        # NuGet パッケージ一覧や変換後 config は除外
+        if ($name -ieq 'packages.config' -or $name -match '(?i)\.(Debug|Release|dll|exe)\.config$') {
+            return $true
+        }
+    }
+    elseif ($ext -eq '.xml') {
+        # pom.xml / MyBatis Mapper / Spring XML / mybatis-config のみを残し、logback や IDE 設定 XML は除外
+        if ($name -match '(?i)^(logback.*\.xml|log4j.*\.xml|checkstyle.*\.xml|spotbugs.*\.xml|pmd.*\.xml|workspace\.xml|misc\.xml|modules\.xml|compiler\.xml)$') {
+            return $true
+        }
+        if ($RelativePath -match '(?i)(^|/)\.mvn/') {
+            return $true
+        }
+    }
+    elseif ($ext -eq '.properties') {
+        if ($name -match '(?i)^(maven-wrapper\.properties|gradle-wrapper\.properties)$') {
             return $true
         }
     }
@@ -307,12 +331,12 @@ if (-not [string]::IsNullOrWhiteSpace($outputParentDir) -and -not (Test-Path -Li
 #region ディレクトリ走査（除外フォルダを枝刈りして高速収集）
 
 $excludedDirNames = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($dirName in @('bin', 'obj', 'packages', '.git', '.vs', '.vscode', 'node_modules', 'TestResults', '_tmp', 'bower_components')) {
+foreach ($dirName in @('bin', 'obj', 'packages', '.git', '.vs', '.vscode', 'node_modules', 'TestResults', '_tmp', 'bower_components', 'target', 'build', '.gradle', '.mvn', '.idea', '.settings', 'out')) {
     [void]$excludedDirNames.Add($dirName)
 }
 
 $targetExtensions = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($extName in @('.cs', '.cshtml', '.xaml', '.js', '.resx', '.config', '.sql')) {
+foreach ($extName in @('.cs', '.cshtml', '.xaml', '.js', '.resx', '.config', '.sql', '.java', '.html', '.jsp', '.xml', '.properties', '.yml', '.yaml')) {
     [void]$targetExtensions.Add($extName)
 }
 
@@ -375,6 +399,19 @@ $rxXaml   = New-Object regex('(?:\bx:Class\s*=|\bTitle\s*=|\bHeader\s*=|\bd:Data
 # 4. SQL (.sql) パターン
 $rxSql    = New-Object regex('^\s*(?:CREATE|ALTER)\s+(?:PROC|PROCEDURE|VIEW|FUNCTION|TABLE)\s+[\w\[\]\.]+', $rxOpt)
 
+# 5. Java / Spring Boot (.java / .html / .jsp / .xml) パターン
+$rxJavaPackage = New-Object regex('^\s*package\s+[\w\.]+;', $rxOpt)
+$rxJavaType    = New-Object regex('^\s*(?:public|protected|private)?\s*(?:abstract\s+|final\s+|static\s+|sealed\s+)*(?:class|interface|enum|record)\s+\w+', $rxOpt)
+$rxJavaDiField = New-Object regex('^\s*(?:private|protected)\s+(?:final\s+)?[\w\<\>\.\[\]\?]+\s+\w+\s*;', $rxOpt)
+$rxJavaAnno    = New-Object regex('^\s*@(?:Controller|RestController|Service|Repository|Component|Mapper|Configuration|ControllerAdvice|RestControllerAdvice|RequestMapping|GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping|Transactional|Valid|Validated|ModelAttribute|InitBinder|ExceptionHandler|PreAuthorize|NotNull|NotBlank|NotEmpty|Size|Min|Max|DecimalMin|DecimalMax|Digits|Pattern|Email|DateTimeFormat|NumberFormat|Autowired|Value|Select|Insert|Update|Delete)\b', $rxOpt)
+$rxJavaMethod  = New-Object regex('^\s*(?:public|protected)\s+(?:static\s+|final\s+|synchronized\s+|default\s+|[\<\w,\s\?\>]+\s+)?[\w\<\>\[\]\?\.,]+\s+\w+\s*\(', $rxOpt)
+$rxJavaWiring  = New-Object regex('(?:\bmodel\.addAttribute\s*\(|\bbindingResult\b|\bredirectAttributes\.addFlashAttribute\s*\(|\bjdbcTemplate\b|\bStringBuilder\b|\bnew\s+[A-Z]\w*(?:Service|Helper|Mapper|Dao|Form|Dto|Entity|Exception)\s*[\(<]|\bCharset\.forName\s*\(|\bStandardCharsets\b)', $rxOpt)
+
+$rxThymeleaf   = New-Object regex('(?:<title\b|<form\b|\bth:action\s*=|\bth:object\s*=|\bth:field\s*=|\bth:each\s*=|\bth:if\s*=|\bth:unless\s*=|\bth:errors\s*=|\btype\s*=\s*["'']hidden["'']|<select\b|\bdisabled\b|\breadonly\b|<script\b[^>]*\bsrc\s*=|\bsec:authorize\s*=)', $rxOpt)
+$rxJsp         = New-Object regex('(?:<%@|\b<form:|\b<c:|\b<sec:|\b<spring:|<form\b|\btype\s*=\s*["'']hidden["'']|<select\b|\bdisabled\b|\breadonly\b|<script\b[^>]*\bsrc\s*=)', $rxOpt)
+$rxMyBatisXml  = New-Object regex('(?:<mapper\b|</mapper>|<resultMap\b|<select\b|<insert\b|<update\b|<delete\b|<sql\b|<if\s+test\s*=|\$\{[^}]+\})', $rxOpt)
+$rxPomXml      = New-Object regex('(?:<groupId>|<artifactId>|<version>|<java\.version>|spring-boot-starter|mybatis)', $rxOpt)
+
 #endregion 正規表現パターン定義
 
 #region ファイル別インデックス抽出処理
@@ -396,8 +433,15 @@ foreach ($file in $sortedFiles) {
     if (-not $encCounts.ContainsKey($encName)) { $encCounts[$encName] = 0 }
     $encCounts[$encName]++
 
-    # 共通基盤・定数・リソース・設定ファイルのハイライト収集
-    if ($ext -in @('.resx', '.config') -or $relPath -match '(?i)(^|/)(Common|Shared|Infrastructure|Core)/' -or $file.Name -match '(?i)^(Base\w+|Db\w+|\w*Const\w*|\w*Helper\w*|\w*Converter\w*)\.cs$') {
+    # 共通基盤・定数・リソース・設定・MyBatis Mapperファイルのハイライト収集
+    if (
+        $ext -in @('.resx', '.config', '.properties', '.yml', '.yaml') -or
+        $file.Name -ieq 'pom.xml' -or
+        $file.Name -match '(?i)Mapper\.xml$' -or
+        $relPath -match '(?i)(^|/)(Common|Shared|Infrastructure|Core|config|advice|exception)/' -or
+        $file.Name -match '(?i)^(Base\w+|Db\w+|\w*Const\w*|\w*Helper\w*|\w*Converter\w*)\.cs$' -or
+        $file.Name -match '(?i)^(Base\w+|\w*Advice|\w*Config|\w*Const\w*|\w*Helper\w*)\.java$'
+    ) {
         $keyInfraFiles.Add(('{0} ({1})' -f $relPath, $encName))
     }
 
@@ -414,7 +458,6 @@ foreach ($file in $sortedFiles) {
                 $trimmed = $line.Trim()
                 if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
 
-                # XMLドキュメントコメント <summary> の抽出（1行完結・複数行の両対応）
                 if ($trimmed -match '^///\s*<summary>(.*)</summary>') {
                     $summaryText = $Matches[1].Trim()
                     if (-not [string]::IsNullOrWhiteSpace($summaryText)) {
@@ -443,7 +486,6 @@ foreach ($file in $sortedFiles) {
                     continue
                 }
 
-                # ファイル先頭付近（25行以内）の概要コメント、または重要キーワード付きコメント
                 if ($trimmed.StartsWith('//')) {
                     if ($lineNo -le 25 -or $trimmed -match '(画面|機能|概要|注意|仕様|TODO|FIXME|HACK)') {
                         $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
@@ -451,7 +493,6 @@ foreach ($file in $sortedFiles) {
                     continue
                 }
 
-                # 型宣言（次行に : BaseClass がある場合は結合して継承関係を保持）
                 if ($rxCsTypeDecl.IsMatch($line)) {
                     $combinedTypeLine = $trimmed
                     if ($combinedTypeLine -notmatch ':' -and ($i + 1) -lt $lineCount) {
@@ -464,7 +505,6 @@ foreach ($file in $sortedFiles) {
                     continue
                 }
 
-                # コンストラクタ宣言（複数行のDI引数リストも1行に結合して配線を可視化）
                 if ($rxCsCtorDecl.IsMatch($line)) {
                     $ctorStartLine = $lineNo
                     $ctorSig = $trimmed
@@ -477,7 +517,6 @@ foreach ($file in $sortedFiles) {
                     continue
                 }
 
-                # 各種シグネチャ・DIフィールド・属性・DB・MVC・WPF特徴行の判定
                 if (
                     $rxCsNamespace.IsMatch($line) -or
                     $rxCsDiField.IsMatch($line) -or
@@ -494,6 +533,84 @@ foreach ($file in $sortedFiles) {
             }
         }
 
+        '.java' {
+            $inJavadoc = $false
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $line = $lines[$i]
+                $trimmed = $line.Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
+
+                # Javadoc /** ... */ の要約行抽出
+                if ($trimmed -match '^/\*\*\s*(.+?)\s*\*/$') {
+                    $docText = ($Matches[1] -replace '^\*+\s*', '').Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($docText)) {
+                        $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content "/** $docText */" -Limit $MaxLineLength))
+                    }
+                    continue
+                }
+                if ($trimmed.StartsWith('/**')) {
+                    $inJavadoc = $true
+                    $firstDoc = ($trimmed.Substring(3) -replace '^\*+\s*', '').Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($firstDoc)) {
+                        $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content "/** $firstDoc" -Limit $MaxLineLength))
+                    }
+                    continue
+                }
+                if ($inJavadoc) {
+                    if ($trimmed -match '\*/$') {
+                        $inJavadoc = $false
+                        continue
+                    }
+                    $docLine = ($trimmed -replace '^\*+\s*', '').Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($docLine) -and -not $docLine.StartsWith('@')) {
+                        $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content "* $docLine" -Limit $MaxLineLength))
+                    }
+                    continue
+                }
+
+                if ($trimmed.StartsWith('//')) {
+                    if ($lineNo -le 25 -or $trimmed -match '(画面|機能|概要|注意|仕様|TODO|FIXME|HACK)') {
+                        $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                    }
+                    continue
+                }
+
+                if ($rxJavaType.IsMatch($line)) {
+                    $combinedTypeLine = $trimmed
+                    if ($combinedTypeLine -notmatch '\{' -and ($i + 1) -lt $lineCount) {
+                        $nextTrimmed = $lines[$i + 1].Trim()
+                        if ($nextTrimmed -match '^(?:extends|implements)\b') {
+                            $combinedTypeLine = "$combinedTypeLine $nextTrimmed"
+                        }
+                    }
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $combinedTypeLine -Limit $MaxLineLength))
+                    continue
+                }
+
+                if ($rxJavaMethod.IsMatch($line) -and $trimmed -notmatch '^(?:if|for|while|switch|catch|return|throw|new)\b') {
+                    $methStartLine = $lineNo
+                    $methSig = $trimmed
+                    $scanLimit = [Math]::Min($lineCount - 1, $i + 6)
+                    while ($methSig -notmatch '\)' -and $i -lt $scanLimit) {
+                        $i++
+                        $methSig = "$methSig $($lines[$i].Trim())"
+                    }
+                    $extractedLines.Add((Format-IndexLine -LineNumber $methStartLine -Content $methSig -Limit $MaxLineLength))
+                    continue
+                }
+
+                if (
+                    $rxJavaPackage.IsMatch($line) -or
+                    $rxJavaDiField.IsMatch($line) -or
+                    $rxJavaAnno.IsMatch($line) -or
+                    $rxJavaWiring.IsMatch($line)
+                ) {
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                }
+            }
+        }
+
         '.cshtml' {
             for ($i = 0; $i -lt $lineCount; $i++) {
                 $lineNo = $i + 1
@@ -502,6 +619,32 @@ foreach ($file in $sortedFiles) {
                 if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
 
                 if (($lineNo -le 10 -and $trimmed -match '^@\*.+\*@$') -or $rxCshtml.IsMatch($line)) {
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                }
+            }
+        }
+
+        '.html' {
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $line = $lines[$i]
+                $trimmed = $line.Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
+
+                if (($lineNo -le 15 -and $trimmed.StartsWith('<!--')) -or $rxThymeleaf.IsMatch($line)) {
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                }
+            }
+        }
+
+        '.jsp' {
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $line = $lines[$i]
+                $trimmed = $line.Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
+
+                if (($lineNo -le 15 -and ($trimmed.StartsWith('<%--') -or $trimmed.StartsWith('<!--'))) -or $rxJsp.IsMatch($line)) {
                     $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
                 }
             }
@@ -540,13 +683,35 @@ foreach ($file in $sortedFiles) {
             }
         }
 
+        '.xml' {
+            $isPom = $file.Name -ieq 'pom.xml'
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $line = $lines[$i]
+                $trimmed = $line.Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed)) { continue }
+
+                if ($lineNo -le 15 -and $trimmed.StartsWith('<!--')) {
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                    continue
+                }
+                if ($isPom) {
+                    if ($rxPomXml.IsMatch($line)) {
+                        $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                    }
+                }
+                elseif ($rxMyBatisXml.IsMatch($line)) {
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $trimmed -Limit $MaxLineLength))
+                }
+            }
+        }
+
         '.resx' {
             for ($i = 0; $i -lt $lineCount; $i++) {
                 $lineNo = $i + 1
                 $line = $lines[$i]
                 if ($line -match '<data\s+name="([^"]+)"') {
                     $resKey = $Matches[1]
-                    # 同一行または後続15行以内から <value>...</value> を抽出してプレビュー化
                     $chunkEnd = [Math]::Min($lineCount - 1, $i + 15)
                     $chunkBuilder = New-Object System.Text.StringBuilder
                     for ($j = $i; $j -le $chunkEnd; $j++) {
@@ -564,6 +729,43 @@ foreach ($file in $sortedFiles) {
             }
         }
 
+        '.properties' {
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $trimmed = $lines[$i].Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith('#') -or $trimmed.StartsWith('!')) { continue }
+                if ($trimmed -match '^([^=:\s]+)\s*[=:]\s*(.*)$') {
+                    $propKey = $Matches[1]
+                    $propVal = $Matches[2]
+                    if ($propKey -match '(?i)(password|passwd|pwd|secret|apikey|api_key|token|accesskey|client-secret)') {
+                        $propVal = '***MASKED***'
+                    }
+                    elseif ($propVal -match '(?i)(password|passwd|pwd|secret)=') {
+                        $propVal = Protect-ConnectionStringValue -ConnectionString $propVal
+                    }
+                    $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content ('{0}={1}' -f $propKey, $propVal) -Limit $MaxLineLength))
+                }
+            }
+        }
+
+        { $_ -in '.yml', '.yaml' } {
+            for ($i = 0; $i -lt $lineCount; $i++) {
+                $lineNo = $i + 1
+                $line = $lines[$i]
+                $trimmed = $line.Trim()
+                if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith('#')) { continue }
+
+                $displayLine = $line.TrimEnd()
+                if ($displayLine -match '^(\s*[\w\-\.]*(?:password|passwd|pwd|secret|apikey|api-key|token|access-key|client-secret)[\w\-\.]*\s*:\s*)(.+)$') {
+                    $displayLine = $Matches[1] + '***MASKED***'
+                }
+                elseif ($displayLine -match '(?i)(password|passwd|pwd|secret)=') {
+                    $displayLine = Protect-ConnectionStringValue -ConnectionString $displayLine
+                }
+                $extractedLines.Add((Format-IndexLine -LineNumber $lineNo -Content $displayLine -Limit $MaxLineLength))
+            }
+        }
+
         '.config' {
             $inAppSettings = $false
             $inConnStrings = $false
@@ -578,7 +780,6 @@ foreach ($file in $sortedFiles) {
                 if ($trimmed -match '(?i)<connectionStrings\b') { $inConnStrings = $true }
                 if ($trimmed -match '(?i)</connectionStrings>') { $inConnStrings = $false }
 
-                # 複数行にまたがる <add ... /> タグにも対応するため閉じ '>' まで結合
                 if (($inAppSettings -or $inConnStrings) -and $trimmed -match '(?i)^<add\b') {
                     $tagStartLine = $lineNo
                     $tagText = $trimmed
@@ -661,7 +862,7 @@ foreach ($k in ($encCounts.Keys | Sort-Object)) {
 $encSummaryText = if ($encSummaryParts.Count -gt 0) { $encSummaryParts -join ', ' } else { 'なし' }
 
 $headerBuilder = New-Object System.Text.StringBuilder(4096)
-[void]$headerBuilder.AppendLine('# C# Solution Source Structure Index (raw_index.txt)')
+[void]$headerBuilder.AppendLine('# Source Structure Index (raw_index.txt)')
 [void]$headerBuilder.AppendLine('# Purpose: Input for Web M365 Copilot (Think Deeper) Prompt 0 -> 00_ソース解析レポート.md')
 [void]$headerBuilder.AppendLine(('# Scan Date       : {0}' -f $scanTimestamp))
 [void]$headerBuilder.AppendLine(('# Solution Root   : {0}' -f $resolvedSolutionRoot))
@@ -699,7 +900,7 @@ $actualBytes = (Get-Item -LiteralPath $OutputPath).Length
 $actualKb = [Math]::Round($actualBytes / 1KB, 1)
 
 Write-Host ''
-Write-Host '=== C# ソース構造インデックス抽出完了 ===' -ForegroundColor Cyan
+Write-Host '=== ソース構造インデックス抽出完了 ===' -ForegroundColor Cyan
 Write-Host ('  走査ルート       : {0}' -f $scanRoot)
 Write-Host ('  対象ファイル数   : {0} 件（除外ファイル: {1} 件）' -f $sortedFiles.Count, $excludedFileCount)
 Write-Host ('  拡張子別内訳     : {0}' -f $extSummaryText)
@@ -713,7 +914,7 @@ if ($actualKb -gt 120) {
         "出力ファイルサイズが 120 KB を超えています（現在: $actualKb KB）。`r`n" +
         "Web版 M365 Copilot Chat の内部RAG（チャンク分割）による読み飛ばしを防ぐため、100〜150KB以内への絞り込みを推奨します。`r`n" +
         "巨大モノリスの場合は -TargetSubFolder パラメータで対象プロジェクト単位に分割実行してください。`r`n" +
-        "例: .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot `"$resolvedSolutionRoot`" -TargetSubFolder `"対象プロジェクト名`""
+        "例: .\scripts\Extract-SourceIndex.ps1 -SolutionRoot `"$resolvedSolutionRoot`" -TargetSubFolder `"対象プロジェクト名`""
     )
 }
 
