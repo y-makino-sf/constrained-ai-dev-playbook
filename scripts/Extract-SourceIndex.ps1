@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     C#（ASP.NET MVC / WPF）・Java（Spring Boot）ソリューション／プロジェクトから Web版 M365 Copilot 用の軽量ソース構造リスト（raw_index.txt）を抽出します。
 
