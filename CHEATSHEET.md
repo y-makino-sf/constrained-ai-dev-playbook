@@ -1,13 +1,13 @@
 # 【実作業用】1ページ完結 VDIコピペ対応 PowerShell 5.1 ＆ M365 Copilot 全プロンプト集（CHEATSHEET）
 
-**このページの使い方（VDI・客先リモート環境向け）**：`.ps1` ファイルのダウンロードやスクリプト実行（`ExecutionPolicy`）が制限された開発端末でも、**この1ページをブラウザで開いて各コードブロック右上のコピーボタンを押すだけ**で、Windows PowerShell 5.1 コンソールと **Web版 Microsoft 365 Copilot Chat（職場アカウント / Think Deeperモード）** による全検証パイプラインを実行できます。背景思想や詳細な解説は [`README.md`](README.md) および各章ドキュメント（[ページ末尾のリンク表](#8-aspnet-mvc--wpf-指名漏れ防止チェック表--詳細ドキュメント一覧)）を参照してください。
+**このページの使い方（VDI・客先リモート環境向け）**：`.ps1` ファイルのダウンロードやスクリプト実行（`ExecutionPolicy`）が制限された開発端末でも、**この1ページをブラウザで開いて各コードブロック右上のコピーボタンを押すだけ**で、Windows PowerShell 5.1 コンソールと **Web版 Microsoft 365 Copilot Chat（職場アカウント / Think Deeperモード）** による全検証パイプラインを実行できます。背景思想や詳細な解説は [`README.md`](README.md) および各章ドキュメント（[ページ末尾のリンク表](#8-aspnet-mvc--wpf--spring-boot-指名漏れ防止チェック表--詳細ドキュメント一覧)）を参照してください。
 
 > [!TIP]
 > **🔰 はじめてこのチートシートを使う方へ**
-> やることは **「①初回だけ目次作成（`raw_index.txt` → プロンプト0） → ②プロンプト1で読むべきファイルを指名させる → ③プロンプト2で突合させる」** のたった3ステップだけです！
-> いきなり本番案件で試す前に、専門用語ゼロで仕組みをやさしく理解したい方や手元のPCで安全に10分練習したい方は、まず以下の超入門ガイド＆ハンズオンから始めてみてください。
+> どのシナリオ（設計書精査・単体テスト突合・不具合調査）でも、やることは **「①初回だけ目次作成（`raw_index.txt` → プロンプト0） → ②プロンプト1で読むべきファイルを指名させる → ③プロンプト2で突合させる」** の同じ流れです！
+> いきなり本番案件で試す前に、手元のPCで安全に10分体験したい方は、ご自身の担当技術に合わせたオンボーディングから始めてみてください。
 > - 📘 **やさしい解説**：[`第0章：AI駆動開発の超入門ガイド`](docs/00_onboarding-for-beginners.md)
-> - 🧪 **10分お試し体験**：[`【超入門ハンズオン】たった3ファイル・3ケースで体験するはじめてのAI突合`](examples/00_onboarding_hands_on_sample.md)
+> - 🧪 **10分お試し体験（技術スタック別）**：[`10: ASP.NET MVC`](examples/10_mvc_onboarding.md) ｜ [`20: WPF`](examples/20_wpf_onboarding.md) ｜ [`30: Spring Boot`](examples/30_springboot_onboarding.md)
 
 ---
 
@@ -20,10 +20,10 @@
    - [3-2. 【VDI直貼り①】Repo Map抽出（`raw_index.txt` 生成）スクリプトブロック](#3-2-vdi直貼り①repo-map抽出raw_indextxt-生成スクリプトブロック)
    - [3-3. 【VDI直貼り②】指名5〜8ファイルのBOMなしUTF-8変換（`nominated_sources_utf8.txt` 生成）スクリプトブロック](#3-3-vdi直貼り②指名58ファイルのbomなしutf-8変換nominated_sources_utf8txt-生成スクリプトブロック)
 4. [【初回共通】プロンプト0：『`00_ソース解析レポート.md`』生成](#4-初回共通プロンプト000_ソース解析レポートmd生成)
-5. [【シナリオ2（中核）】単体テスト「すべてを疑う4点突合」（5区分判定 ＋ プロンプト1〜3）](#5-シナリオ2中核単体テストすべてを疑う4点突合5区分判定--プロンプト13)
-6. [【シナリオ1】逆引き詳細設計書・不整合チェックシートの一括精査（プロンプト S1-1〜S1-2）](#6-シナリオ1逆引き詳細設計書不整合チェックシートの一括精査プロンプト-s1-1s1-2)
+5. [【シナリオ1】逆引き詳細設計書・不整合チェックシートの一括精査（プロンプト S1-1〜S1-2）](#5-シナリオ1逆引き詳細設計書不整合チェックシートの一括精査プロンプト-s1-1s1-2)
+6. [【シナリオ2】単体テスト「すべてを疑う4点突合」（5区分判定 ＋ プロンプト1〜3）](#6-シナリオ2単体テストすべてを疑う4点突合5区分判定--プロンプト13)
 7. [【シナリオ3】ファイル指名型の不具合原因調査と既存作法厳守の最小差分修正（プロンプト S3-1〜S3-3）](#7-シナリオ3ファイル指名型の不具合原因調査と既存作法厳守の最小差分修正プロンプト-s3-1s3-3)
-8. [ASP.NET MVC / WPF 指名漏れ防止チェック表 ＆ 詳細ドキュメント一覧](#8-aspnet-mvc--wpf-指名漏れ防止チェック表--詳細ドキュメント一覧)
+8. [ASP.NET MVC / WPF / Spring Boot 指名漏れ防止チェック表 ＆ 詳細ドキュメント一覧](#8-aspnet-mvc--wpf--spring-boot-指名漏れ防止チェック表--詳細ドキュメント一覧)
 
 ---
 
@@ -47,8 +47,8 @@
 | **画面設計書・機能設計書**（Excel） | ・1機能1ブックならそのまま添付<br>・複数機能ブックや画面図に番号吹き出しがある場合は**対象シートのみPDF出力**して添付 | 他機能ノイズの除外・画面図と項目表の対応維持 |
 | **詳細設計書**（AI逆生成含む） | 単一機能ならそのまま添付（全機能合算なら対象パートのみ `.txt` 抜粋） | 不要トークンの削減 |
 | **仕様確認シート・Q&A表・議事録** | 件数が少なければそのまま添付。他機能混在や**取消線**が多い場合は、対象機能かつ有効な行のみフィルタして `.txt` 抜粋 | 設計書未反映の仕様補完・取消線データの誤読防止 |
-| **DB定義・メッセージ定義** | 対象機能が参照するテーブル定義やメッセージ定数（`.resx` 等）のみ `.txt` 抜粋 | 型・桁制約および画面表示文言の正確な突合 |
-| **ソースコード**（C# MVC / WPF） | ・初回のみ『00_ソース解析レポート.md』を作成<br>・各調査時は**AIが指名した実ファイル（5〜8個）のみ添付**（※Shift-JIS文字化け・添付制限時はUTF-8 `.txt` 化） | チャンク落ち防止・探索負荷の削減 |
+| **DB定義・メッセージ定義** | 対象機能が参照するテーブル定義やメッセージ定数（`.resx` / `messages.properties` 等）のみ `.txt` 抜粋 | 型・桁制約および画面表示文言の正確な突合 |
+| **ソースコード**（MVC / WPF / Spring Boot） | ・初回のみ『00_ソース解析レポート.md』を作成<br>・各調査時は**AIが指名した実ファイル（5〜8個）のみ添付**（※Shift-JIS文字化け・添付制限時はUTF-8 `.txt` 化） | チャンク落ち防止・探索負荷の削減 |
 | **単体テスト仕様書**（結果入） | `.xlsx` 丸ごとは避け、**検証したいNG・未確認行（5〜15件単位）のみフィルタ**し、ヘッダ行ごと `.txt`（TSV）にコピペ保存（※文字色等で区別された確認済・対象外行は除外） | OK済み数百行によるトークン浪費（90%以上）と文字色情報の消失回避 |
 | **テストエビデンス**（画面証跡） | Excel添付は避け、検証対象ケースの画面キャプチャを **`Win + Shift + S` で切り取りチャット欄へ直接 `Ctrl + V` 貼付**（1回3〜5枚目安） | Excelシート上の貼付画像がテキスト抽出時に無視される仕様の回避 |
 
@@ -71,18 +71,21 @@ Write-Host ("保存完了: {0} ({1:N1} KB [BOMなしUTF-8])" -f $outPath, ((Get-
 
 ## 3. PowerShell 5.1 スクリプト集（CLI実行 ＆ VDIコンソール直貼り完全版）
 
-両スクリプトとも **Windows PowerShell 5.1 標準機能のみ・完全読み取り専用（既存ソース変更なし）・外部通信ゼロ** で動作し、Shift-JIS（CP932）/ UTF-8（BOMあり・なし）/ UTF-16（LE・BE）の自動判別と `Web.config` / `App.config` 接続文字列パスワードの自動マスクを備えています。
+両スクリプトとも **Windows PowerShell 5.1 標準機能のみ・完全読み取り専用（既存ソース変更なし）・外部通信ゼロ** で動作し、Shift-JIS（CP932）/ UTF-8（BOMあり・なし）/ UTF-16（LE・BE）の自動判別と `Web.config` / `App.config` / `application.properties` / `application.yml` の接続文字列パスワード自動マスクを備えています。
 
 ### 3-1. `.ps1` ファイルとして実行できる場合のCLIコマンド
 
-リポジトリの [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) および [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) を配置できる環境では、以下のコマンドで実行できます。
+リポジトリの [`scripts/Extract-SourceIndex.ps1`](scripts/Extract-SourceIndex.ps1) および [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) を配置できる環境では、以下のコマンドで実行できます（`-SolutionRoot` の別名として `-ProjectRoot` も利用可能です）。
 
 ```powershell
-# ① 初回のみ：ソリューション構造インデックス（raw_index.txt）をデスクトップへ抽出
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+# ① 初回のみ：ソリューション／プロジェクト構造インデックス（raw_index.txt）をデスクトップへ抽出
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow"
+
+# （Spring Boot 等で -ProjectRoot 指定する場合）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -ProjectRoot "C:\Work\ProcureFlow"
 
 # （120KBを超える巨大モノリスで対象プロジェクトのみに絞り込む場合）
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-CSharpSourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Extract-SourceIndex.ps1 -SolutionRoot "C:\Work\OrderFlow" -TargetSubFolder "OrderFlow.Web"
 
 # ② 各調査時：プロンプト1でCopilotが指名した5〜8ファイルをコピー(Ctrl+C)した状態で一括 BOMなしUTF-8 .txt 化
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
@@ -97,20 +100,21 @@ OrderFlow.Web/Logics/ShipmentLogic.cs
 OrderFlow.Web/Common/BaseController.cs
 OrderFlow.Web/Resources/Messages.resx
 '@
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -Paths $nominated
+Set-Clipboard -Value $nominated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\OrderFlow" -UseClipboard
 ```
 
 ---
 
 ### 3-2. 【VDI直貼り①】Repo Map抽出（`raw_index.txt` 生成）スクリプトブロック
 
-`.ps1` のダウンロードやファイル実行が禁止されているVDI端末では、PowerShellコンソールで **ソリューションのルートフォルダへ `cd`（`Set-Location`）した状態** で、以下のコードブロックを丸ごとコピー＆ペーストして Enter を押してください。デスクトップに **`raw_index.txt`（BOMなしUTF-8）** が生成されます。
+`.ps1` のダウンロードやファイル実行が禁止されているVDI端末では、PowerShellコンソールで **ソリューション／プロジェクトのルートフォルダへ `cd`（`Set-Location`）した状態** で、以下のコードブロックを丸ごとコピー＆ペーストして Enter を押してください。デスクトップに **`raw_index.txt`（BOMなしUTF-8）** が生成されます。
 
 ```powershell
-# 【事前操作】PowerShellで対象ソリューションフォルダへ移動してから貼り付け（例: Set-Location "C:\Work\OrderFlow"）
+# 【事前操作】PowerShellで対象ソリューション／プロジェクトフォルダへ移動してから貼り付け（例: Set-Location "C:\Work\OrderFlow"）
 & {
     param(
-        [string]$SolutionRoot = (Get-Location).Path,
+        [Alias('ProjectRoot')][string]$SolutionRoot = (Get-Location).Path,
         [string]$TargetSubFolder = '',
         [string]$OutputPath = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'raw_index.txt'),
         [int]$MaxLineLength = 180,
@@ -146,7 +150,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 
     function Mask-Conn([string]$Cs) {
         if ([string]::IsNullOrWhiteSpace($Cs)) { return '' }
-        $m = [regex]::Replace($Cs, '(?i)\b(Password|Pwd|Secret|ClientSecret|AccountKey|SharedAccessKey|AccessKey|ApiKey|Token|User\s*ID|Uid)\s*=\s*[^;"'']+', '$1=***MASKED***')
+        $m = [regex]::Replace($Cs, '(?i)\b(Password|Passwd|Pwd|Secret|ClientSecret|AccountKey|SharedAccessKey|AccessKey|ApiKey|Token|User\s*ID|Uid)\s*=\s*[^;"''&\s]+', '$1=***MASKED***')
         if ($m -notmatch '=') { return '***MASKED_CONNECTION_STRING***' }
         return $m
     }
@@ -154,9 +158,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
     $root = (Resolve-Path -LiteralPath $SolutionRoot).Path.TrimEnd('\', '/')
     $scan = if ([string]::IsNullOrWhiteSpace($TargetSubFolder)) { $root } else { (Resolve-Path -LiteralPath (Join-Path $root $TargetSubFolder)).Path.TrimEnd('\', '/') }
     $exDirs = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-    @('bin','obj','packages','.git','.vs','.vscode','node_modules','TestResults','_tmp','bower_components') | ForEach-Object { [void]$exDirs.Add($_) }
+    @('bin','obj','packages','.git','.vs','.vscode','node_modules','TestResults','_tmp','bower_components','target','build','.gradle','.mvn','.idea','.settings','out') | ForEach-Object { [void]$exDirs.Add($_) }
     $okExts = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-    @('.cs','.cshtml','.xaml','.js','.resx','.config','.sql') | ForEach-Object { [void]$okExts.Add($_) }
+    @('.cs','.cshtml','.xaml','.js','.resx','.config','.sql','.java','.html','.jsp','.xml','.properties','.yml','.yaml') | ForEach-Object { [void]$okExts.Add($_) }
 
     $files = New-Object 'System.Collections.Generic.List[System.IO.FileInfo]'
     $excluded = 0
@@ -170,8 +174,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
             $rel = $f.FullName.Substring($root.Length).TrimStart('\', '/').Replace('\', '/')
             $n = $f.Name; $ext = $f.Extension.ToLowerInvariant()
             if (($ext -eq '.cs' -and $n -match '(?i)(\.Designer\.cs|\.g\.cs|\.g\.i\.cs|AssemblyInfo\.cs|\.AssemblyAttributes\.cs|^Reference\.cs)$') -or
-                ($ext -eq '.js' -and ($n -match '(?i)(\.min\.js|\.intellisense\.js|^_references\.js)$' -or $rel -match '(?i)(^|/)(lib|vendor|packages|node_modules)/' -or $n -match '(?i)^(jquery|bootstrap|modernizr|respond|popper|knockout|datatables|select2|moment|lodash|underscore|chart|toastr|sweetalert|fontawesome)($|[\.\-\d_])')) -or
-                ($ext -eq '.config' -and ($n -ieq 'packages.config' -or $n -match '(?i)\.(Debug|Release|dll|exe)\.config$'))) {
+                ($ext -eq '.js' -and ($n -match '(?i)(\.min\.js|\.intellisense\.js|^_references\.js)$' -or $rel -match '(?i)(^|/)(lib|vendor|packages|node_modules|webjars)/' -or $n -match '(?i)^(jquery|bootstrap|modernizr|respond|popper|knockout|datatables|select2|moment|lodash|underscore|chart|toastr|sweetalert|fontawesome)($|[\.\-\d_])')) -or
+                ($ext -eq '.html' -and $rel -match '(?i)(^|/)(lib|vendor|packages|node_modules|webjars)/') -or
+                ($ext -eq '.config' -and ($n -ieq 'packages.config' -or $n -match '(?i)\.(Debug|Release|dll|exe)\.config$')) -or
+                ($ext -eq '.xml' -and ($n -match '(?i)^(logback.*\.xml|log4j.*\.xml|checkstyle.*\.xml|spotbugs.*\.xml|pmd.*\.xml|workspace\.xml|misc\.xml|modules\.xml|compiler\.xml)$' -or $rel -match '(?i)(^|/)\.mvn/')) -or
+                ($ext -eq '.properties' -and $n -match '(?i)^(maven-wrapper\.properties|gradle-wrapper\.properties)$')) {
                 $excluded++; continue
             }
             $files.Add($f)
@@ -195,6 +202,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
     $rxJs   = New-Object regex('(?:\bfunction\s+\w+\s*\(|\b(?:const|let|var)\s+\w+\s*=\s*(?:async\s*)?(?:function|\([^)]*\)\s*=>)|\$\.(?:ajax|post|get|getJSON)\s*\(|\bfetch\s*\(|\baxios\.|\burl\s*:\s*["''`]|["'']/(?:api|[A-Z]\w+)/[\w/\-]+["'']|\.(?:validate|rules|submit)\s*\(|\.on\s*\(\s*["''](?:click|submit|change)\b)', $opt)
     $rxXaml = New-Object regex('(?:\bx:Class\s*=|\bTitle\s*=|\bHeader\s*=|\bd:DataContext\s*=|\bDataContext\b|\bx:Name\s*=|\{Binding\b|\bUpdateSourceTrigger\s*=|\bConverter\s*=|\bStaticResource\b|\bCommand\s*=|\b(?:Click|Loaded|Unloaded|SelectionChanged|TextChanged|Checked|Unchecked|Closing|Closed|MouseDoubleClick|PreviewKeyDown)\s*=|<DataGrid\b|\bDataGridTemplateColumn\b|\bSelectedItem\s*=|\bSelectedValue\s*=)', $opt)
     $rxSql  = New-Object regex('^\s*(?:CREATE|ALTER)\s+(?:PROC|PROCEDURE|VIEW|FUNCTION|TABLE)\s+[\w\[\]\.]+', $opt)
+    $rxJavaPkg  = New-Object regex('^\s*package\s+[\w\.]+;', $opt)
+    $rxJavaType = New-Object regex('^\s*(?:public|protected|private)?\s*(?:abstract\s+|final\s+|static\s+|sealed\s+)*(?:class|interface|enum|record)\s+\w+', $opt)
+    $rxJavaDi   = New-Object regex('^\s*(?:private|protected)\s+(?:final\s+)?[\w\<\>\.\[\]\?]+\s+\w+\s*;', $opt)
+    $rxJavaAnno = New-Object regex('^\s*@(?:Controller|RestController|Service|Repository|Component|Mapper|Configuration|ControllerAdvice|RestControllerAdvice|RequestMapping|GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping|Transactional|Valid|Validated|ModelAttribute|InitBinder|ExceptionHandler|PreAuthorize|NotNull|NotBlank|NotEmpty|Size|Min|Max|DecimalMin|DecimalMax|Digits|Pattern|Email|DateTimeFormat|NumberFormat|Autowired|Value|Select|Insert|Update|Delete)\b', $opt)
+    $rxJavaMeth = New-Object regex('^\s*(?:public|protected)\s+(?:static\s+|final\s+|synchronized\s+|default\s+|[\<\w,\s\?\>]+\s+)?[\w\<\>\[\]\?\.,]+\s+\w+\s*\(', $opt)
+    $rxJavaWire = New-Object regex('(?:\bmodel\.addAttribute\s*\(|\bbindingResult\b|\bredirectAttributes\.addFlashAttribute\s*\(|\bjdbcTemplate\b|\bStringBuilder\b|\bnew\s+[A-Z]\w*(?:Service|Helper|Mapper|Dao|Form|Dto|Entity|Exception)\s*[\(<]|\bCharset\.forName\s*\(|\bStandardCharsets\b)', $opt)
+    $rxHtml = New-Object regex('(?:<title\b|<form\b|\bth:action\s*=|\bth:object\s*=|\bth:field\s*=|\bth:each\s*=|\bth:if\s*=|\bth:unless\s*=|\bth:errors\s*=|\btype\s*=\s*["'']hidden["'']|<select\b|\bdisabled\b|\breadonly\b|<script\b[^>]*\bsrc\s*=|\bsec:authorize\s*=)', $opt)
+    $rxJsp  = New-Object regex('(?:<%@|\b<form:|\b<c:|\b<sec:|\b<spring:|<form\b|\btype\s*=\s*["'']hidden["'']|<select\b|\bdisabled\b|\breadonly\b|<script\b[^>]*\bsrc\s*=)', $opt)
+    $rxXml  = New-Object regex('(?:<mapper\b|</mapper>|<resultMap\b|<select\b|<insert\b|<update\b|<delete\b|<sql\b|<if\s+test\s*=|\$\{[^}]+\})', $opt)
+    $rxPom  = New-Object regex('(?:<groupId>|<artifactId>|<version>|<java\.version>|spring-boot-starter|mybatis)', $opt)
 
     $extCnt = @{}; $encCnt = @{}; $infra = New-Object 'System.Collections.Generic.List[string]'
     $body = New-Object System.Text.StringBuilder(65536)
@@ -205,7 +222,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
         if (-not $extCnt.ContainsKey($ext)) { $extCnt[$ext] = 0 }; $extCnt[$ext]++
         $rd = Read-AutoEncoding $f.FullName
         if (-not $encCnt.ContainsKey($rd.Enc)) { $encCnt[$rd.Enc] = 0 }; $encCnt[$rd.Enc]++
-        if ($ext -in @('.resx','.config') -or $rel -match '(?i)(^|/)(Common|Shared|Infrastructure|Core)/' -or $f.Name -match '(?i)^(Base\w+|Db\w+|\w*Const\w*|\w*Helper\w*|\w*Converter\w*)\.cs$') {
+        if ($ext -in @('.resx','.config','.properties','.yml','.yaml') -or $f.Name -ieq 'pom.xml' -or $f.Name -match '(?i)Mapper\.xml$' -or $rel -match '(?i)(^|/)(Common|Shared|Infrastructure|Core|config|advice|exception)/' -or $f.Name -match '(?i)^(Base\w+|Db\w+|\w*Const\w*|\w*Helper\w*|\w*Converter\w*)\.cs$' -or $f.Name -match '(?i)^(Base\w+|\w*Advice|\w*Config|\w*Const\w*|\w*Helper\w*)\.java$') {
             $infra.Add(('{0} ({1})' -f $rel, $rd.Enc))
         }
         $ls = $rd.Lines; $cnt = $ls.Count; $hit = New-Object 'System.Collections.Generic.List[string]'
@@ -242,9 +259,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
                     }
                 }
             }
+            '.java' {
+                $inDoc = $false
+                for ($i = 0; $i -lt $cnt; $i++) {
+                    $ln = $i + 1; $l = $ls[$i]; $tr = $l.Trim()
+                    if ([string]::IsNullOrWhiteSpace($tr)) { continue }
+                    if ($tr -match '^/\*\*\s*(.+?)\s*\*/$') { $d = ($Matches[1] -replace '^\*+\s*', '').Trim(); if ($d) { $hit.Add((Format-Line $ln "/** $d */" $MaxLineLength)) }; continue }
+                    if ($tr.StartsWith('/**')) { $inDoc = $true; $fd = ($tr.Substring(3) -replace '^\*+\s*', '').Trim(); if ($fd) { $hit.Add((Format-Line $ln "/** $fd" $MaxLineLength)) }; continue }
+                    if ($inDoc) { if ($tr -match '\*/$') { $inDoc = $false; continue }; $dl = ($tr -replace '^\*+\s*', '').Trim(); if ($dl -and -not $dl.StartsWith('@')) { $hit.Add((Format-Line $ln "* $dl" $MaxLineLength)) }; continue }
+                    if ($tr.StartsWith('//')) { if ($ln -le 25 -or $tr -match '(画面|機能|概要|注意|仕様|TODO|FIXME)') { $hit.Add((Format-Line $ln $tr $MaxLineLength)) }; continue }
+                    if ($rxJavaType.IsMatch($l)) { $cb = $tr; if ($cb -notmatch '\{' -and ($i + 1) -lt $cnt -and $ls[$i + 1].Trim() -match '^(?:extends|implements)\b') { $cb = "$cb $($ls[$i + 1].Trim())" }; $hit.Add((Format-Line $ln $cb $MaxLineLength)); continue }
+                    if ($rxJavaMeth.IsMatch($l) -and $tr -notmatch '^(?:if|for|while|switch|catch|return|throw|new)\b') { $st = $ln; $sig = $tr; $lim = [Math]::Min($cnt - 1, $i + 6); while ($sig -notmatch '\)' -and $i -lt $lim) { $i++; $sig = "$sig $($ls[$i].Trim())" }; $hit.Add((Format-Line $st $sig $MaxLineLength)); continue }
+                    if ($rxJavaPkg.IsMatch($l) -or $rxJavaDi.IsMatch($l) -or $rxJavaAnno.IsMatch($l) -or $rxJavaWire.IsMatch($l)) { $hit.Add((Format-Line $ln $tr $MaxLineLength)) }
+                }
+            }
             '.cshtml' { for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if ($tr -and (($i -lt 10 -and $tr -match '^@\*.+\*@$') -or $rxView.IsMatch($ls[$i]))) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } }
+            '.html'   { for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if ($tr -and (($i -lt 15 -and $tr.StartsWith('<!--')) -or $rxHtml.IsMatch($ls[$i]))) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } }
+            '.jsp'    { for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if ($tr -and (($i -lt 15 -and ($tr.StartsWith('<%--') -or $tr.StartsWith('<!--'))) -or $rxJsp.IsMatch($ls[$i]))) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } }
             '.js'     { for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if ($tr) { if ($tr.StartsWith('//')) { if ($i -lt 15) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } elseif ($rxJs.IsMatch($ls[$i])) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } } }
             '.xaml'   { for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if ($tr -and (($i -lt 15 -and $tr.StartsWith('<!--')) -or $rxXaml.IsMatch($ls[$i]))) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } }
+            '.xml'    { $isPom = ($f.Name -ieq 'pom.xml'); for ($i = 0; $i -lt $cnt; $i++) { $tr = $ls[$i].Trim(); if (-not $tr) { continue }; if ($i -lt 15 -and $tr.StartsWith('<!--')) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)); continue }; if (($isPom -and $rxPom.IsMatch($ls[$i])) -or (-not $isPom -and $rxXml.IsMatch($ls[$i]))) { $hit.Add((Format-Line ($i + 1) $tr $MaxLineLength)) } } }
             '.resx'   {
                 for ($i = 0; $i -lt $cnt; $i++) {
                     if ($ls[$i] -match '<data\s+name="([^"]+)"') {
@@ -254,6 +288,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
                         $vp = if ($cb.ToString() -match '<value>([\s\S]*?)</value>') { $Matches[1].Trim() } else { '' }
                         $hit.Add((Format-Line ($i + 1) ('[ResxData] name="{0}" value="{1}"' -f $rk, $vp) $MaxLineLength))
                     }
+                }
+            }
+            '.properties' {
+                for ($i = 0; $i -lt $cnt; $i++) {
+                    $tr = $ls[$i].Trim(); if (-not $tr -or $tr.StartsWith('#') -or $tr.StartsWith('!')) { continue }
+                    if ($tr -match '^([^=:\s]+)\s*[=:]\s*(.*)$') {
+                        $pk = $Matches[1]; $pv = $Matches[2]
+                        if ($pk -match '(?i)(password|passwd|pwd|secret|apikey|api_key|token|accesskey|client-secret)') { $pv = '***MASKED***' }
+                        elseif ($pv -match '(?i)(password|passwd|pwd|secret)=') { $pv = Mask-Conn $pv }
+                        $hit.Add((Format-Line ($i + 1) ('{0}={1}' -f $pk, $pv) $MaxLineLength))
+                    }
+                }
+            }
+            { $_ -in '.yml', '.yaml' } {
+                for ($i = 0; $i -lt $cnt; $i++) {
+                    $tr = $ls[$i].Trim(); if (-not $tr -or $tr.StartsWith('#')) { continue }
+                    $dl = $ls[$i].TrimEnd()
+                    if ($dl -match '^(\s*[\w\-\.]*(?:password|passwd|pwd|secret|apikey|api-key|token|access-key|client-secret)[\w\-\.]*\s*:\s*)(.+)$') { $dl = $Matches[1] + '***MASKED***' }
+                    elseif ($dl -match '(?i)(password|passwd|pwd|secret)=') { $dl = Mask-Conn $dl }
+                    $hit.Add((Format-Line ($i + 1) $dl $MaxLineLength))
                 }
             }
             '.config' {
@@ -290,7 +344,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
     $extTxt = (($extCnt.Keys | Sort-Object) | ForEach-Object { '{0}: {1}' -f $_, $extCnt[$_] }) -join ', '
     $encTxt = (($encCnt.Keys | Sort-Object) | ForEach-Object { '{0}: {1}' -f $_, $encCnt[$_] }) -join ', '
     $hdr = New-Object System.Text.StringBuilder
-    [void]$hdr.AppendLine('# C# Solution Source Structure Index (raw_index.txt)')
+    [void]$hdr.AppendLine('# Source Structure Index (raw_index.txt)')
     [void]$hdr.AppendLine(('# Scan Date       : {0}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')))
     [void]$hdr.AppendLine(('# Solution Root   : {0}' -f $root))
     if (-not [string]::IsNullOrWhiteSpace($TargetSubFolder)) { [void]$hdr.AppendLine(('# TargetSubFolder : {0}' -f $TargetSubFolder)) }
@@ -322,10 +376,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 プロンプト1で **Copilotが指名した5〜8個のファイルパス一覧をブラウザ上でコピー（`Ctrl + C`）した状態** で、以下のブロックをPowerShellコンソールへそのまま貼り付けてください（箇条書き記号・番号・バッククォート・日本語コメントが付いたままで自動解析します。直接パスを書き込む場合は `$NominatedText` 内に記入してください）。
 
 ```powershell
-# 【事前操作】1) ソリューションフォルダへ cd 済みの状態で、2) Copilotが指名したファイル一覧をコピー(Ctrl+C)してから貼り付け
+# 【事前操作】1) ソリューション／プロジェクトフォルダへ cd 済みの状態で、2) Copilotが指名したファイル一覧をコピー(Ctrl+C)してから貼り付け
 & {
     param(
-        [string]$SolutionRoot = (Get-Location).Path,
+        [Alias('ProjectRoot')][string]$SolutionRoot = (Get-Location).Path,
         [string]$OutputDirectory = ([Environment]::GetFolderPath('Desktop')),
         [string]$BundleFileName = 'nominated_sources_utf8.txt',
         [switch]$SplitFiles,
@@ -362,9 +416,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 
     function Mask-Secrets([string]$Txt, [string]$Ext) {
         if ([string]::IsNullOrEmpty($Txt)) { return $Txt }
-        $m = [regex]::Replace($Txt, '(?i)\b(Password|Pwd|ClientSecret|SharedAccessKey|AccountKey)\s*=\s*[^;"''\r\n<>]+', '$1=***MASKED***')
+        $m = [regex]::Replace($Txt, '(?i)\b(Password|Passwd|Pwd|ClientSecret|SharedAccessKey|AccountKey)\s*=\s*[^;"''\r\n<>]+', '$1=***MASKED***')
         if ($Ext -eq '.config') {
             $m = [regex]::Replace($m, '(?i)(<add\s+[^>]*\bkey\s*=\s*["''][^"'']*(?:Password|Pwd|Secret|Token|ApiKey|AccessKey|AccountKey|ConnectionString)[^"'']*["''][^>]*\bvalue\s*=\s*["''])[^"'']*(["''])', '${1}***MASKED***${2}')
+        } elseif ($Ext -eq '.properties') {
+            $m = [regex]::Replace($m, '(?im)^(\s*[^\r\n#=:]*(?:Password|Passwd|Pwd|Secret|ApiKey|Api_Key|Token|AccessKey|Client-Secret)[^\r\n#=:]*\s*[=:]\s*)[^\r\n]+', '${1}***MASKED***')
+        } elseif ($Ext -in '.yml', '.yaml') {
+            $m = [regex]::Replace($m, '(?im)^(\s*[\w\-\.]*(?:Password|Passwd|Pwd|Secret|ApiKey|Api-Key|Token|Access-Key|Client-Secret)[\w\-\.]*\s*:\s*)[^\r\n#]+', '${1}***MASKED***')
         }
         return $m
     }
@@ -401,7 +459,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
         elseif (Test-Path -LiteralPath (Join-Path $root $norm) -PathType Leaf) { $full = (Resolve-Path -LiteralPath (Join-Path $root $norm)).Path }
         else {
             if ($null -eq $cache) {
-                $ex = @('bin','obj','packages','.git','.vs','.vscode','node_modules','TestResults','_tmp')
+                $ex = @('bin','obj','packages','.git','.vs','.vscode','node_modules','TestResults','_tmp','target','build','.gradle','.mvn','.idea','.settings','out')
                 $cache = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
                     $segs = $_.FullName.Substring($root.Length).TrimStart('\','/') -split '[\\/]'
                     $ok = $true; for ($k = 0; $k -lt ($segs.Count - 1); $k++) { if ($ex -contains $segs[$k]) { $ok = $false; break } }; $ok
@@ -464,103 +522,35 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 
 #### プロンプト0：『00_ソース解析レポート.md』生成（プロジェクト初回のみ・`raw_index.txt` 添付）
 ~~~text
-添付したソース構造リストを読み込み、今後の単体テスト検証や不具合調査で「どのファイルを読み込むべきか」をAI自身が即座に特定するための『ソースコード解析レポート』を作成してください。
+添付したソース構造リストを読み込み、今後の設計書精査・単体テスト検証や不具合調査で「どのファイルを読み込むべきか」をAI自身が即座に特定するための『ソースコード解析レポート』を作成してください。
 
 以下の項目を網羅したMarkdown形式で出力してください。
-1. アーキテクチャ概要（画面層[Controller+View または XAML+CodeBehind/ViewModel]・業務ロジック層・DBアクセス層/共通基盤・定数などの構成）
+1. アーキテクチャ概要（画面層[Controller+View / XAML+CodeBehind/ViewModel / Spring MVC+Thymeleaf]・業務ロジック層・DBアクセス層/共通基盤・定数などの構成）
 2. 画面・機能別のファイルマッピング表
    ・機能/画面名（コメント、ルーティング、画面Titleからの推定含む）
-   ・メインファイルパス（.cshtml/.xaml/.cs/.js）
+   ・メインファイルパス（.cshtml/.xaml/.html/.cs/.java/.js）
    ・役割と主要アクション/イベント/メソッド概要
-   ・呼び出している主な関連クラス（ViewModel / Service / Logic / DAO / Repository / Entity / 共通クラス）
+   ・呼び出している主な関連クラス・設定（ViewModel / Form / Service / Logic / DAO / Mapper / Repository / Entity / 共通クラス）
 3. 共通基盤・バリデーション・メッセージ定義・DB接続関連の重要ファイル一覧
 ~~~
 
 ---
 
-## 5. 【シナリオ2（中核）】単体テスト「すべてを疑う4点突合」（5区分判定 ＋ プロンプト1〜3）
-
-> 詳細ガイド：[`docs/05_unit-test-4way-verification.md`](docs/05_unit-test-4way-verification.md) ／ 入出力実例：[ASP.NET MVC サンプル](examples/sample_mvc_analysis_and_4way.md)・[WPF サンプル](examples/sample_wpf_analysis_and_4way.md)
-
-### 5-1. 「すべてを疑う4点突合」の5区分判定定義
-
-- **① 妥当（問題なし）**：仕様・テストケース・エビデンス・ソースすべて整合 → 確認完了の旨を出力
-- **② テストケース・前提自体の誤り・過剰品質**：テスト仕様書（AI生成含む）の前提ミス、期待値誤り、過剰品質ケース → ケース修正・対象外化の根拠とフィードバック文案を出力
-- **③ テスト実施ミス・エビデンス不備**：実施者の操作違い、初期データ準備ミス、古い資材での実施、証跡不足 → 再テスト依頼の手順とフィードバック文案を出力
-- **④ 設計書間の矛盾・仕様要確認**：画面設計・詳細設計・Q&A表の間で記述が食い違い正解が定まらない → PM/リーダーへの仕様確認質問文案を出力
-- **⑤ ソースの不具合（要修正）**：要件・テストともに妥当で実装側のバグまたは考慮漏れ → 該当ファイル・行・原因とC#修正コード差分を出力
-
-### 5-2. プロンプト1：前提資料の読み込みと「調査対象ソース」の指名
-
-（添付：`00_ソース解析レポート.md`、画面設計書［シート限定PDF等］、詳細設計書、仕様確認シート・Q&A・DB定義、単体テスト仕様書の `.txt` 抜粋［`ut_target_cases.txt`：5〜15件単位］ ※添付上限を超える場合は2回に分けて送信）
-
-~~~text
-これから単体テスト結果とテスト仕様書自体の妥当性を検証します。
-添付した設計書・補足資料・単体テスト仕様書（抜粋）と『00_ソース解析レポート.md』を読み込み、以下の2点を出力してください。
-
-1. 設計書やQ&A等のドキュメント間で、すでに記述の食い違いや曖昧な箇所があれば一覧化
-2. 今回の単体テスト項目を検証・原因調査するために全文を読み込むべきソースコードのファイルパス一覧（画面コードだけでなく呼び出し先のViewModel / Logic / Service / DAO / Entity / 定数ファイルも含め、優先度順で最大5〜8ファイル程度）
-
-※この時点では推測で原因を断定せず、必要なファイルのリストアップと各ファイルで確認したい観点だけを出してください。
-~~~
-
-### 5-3. プロンプト2：指名ソース＋エビデンス投入と「すべてを疑う4点突合」
-
-（添付：指名されたソース実ファイル一式［`nominated_sources_utf8.txt` または個別 `.txt`］ ＋ 対象ケースのエビデンス画像を `Win + Shift + S` → チャット欄へ `Ctrl + V` で直貼り［1回3〜5枚目安］）
-
-~~~text
-指名されたソースファイルとエビデンス画像を添付しました。
-先ほどの設計書・補足資料・単体テスト仕様書（抜粋）と突き合わせて検証してください。
-
-【重要前提】
-単体テスト仕様書自体（AI生成ケース含む）、テスト実施者の手順・前提データ理解、設計書の記述、ソースコードの「すべてに誤りや過剰品質の可能性がある」と疑ってゼロベースで検証してください。
-
-対象ケースについて、1件ずつ以下の項目で表にまとめてください。
-・ケースNo
-・判定区分（①問題なし / ②テストケース・前提自体の誤り・過剰 / ③テスト実施ミス・エビデンス不備 / ④設計書間の矛盾・仕様要確認 / ⑤ソースの不具合）
-・突合した根拠（設計書の記述、ソースのファイル名・該当処理、エビデンスの状態を突き合わせた理由）
-・テスト担当者（またはPM）へそのまま返せるフィードバックコメント案
-
-※判定にあたり追加で確認が必要な別ファイルがあれば、推測で進めずファイルパスを追加指名してください。
-~~~
-
-<details>
-<summary><b>💡 オプション追記：曖昧な期待値・過剰品質テスト・マスタ不備をさらに厳格に弾きたい場合の追記ブロック</b></summary>
-
-プロンプト2の末尾に以下を続けて貼り付けると、「正しく表示されること」等の曖昧ケースやマスタ未投入NGを誤って①や⑤に判定する事故を防げます。
-
-~~~text
-【追加の判定基準（厳格適用）】
-・期待値が「正しく表示されること」「エラーにならないこと」等と曖昧な場合は『①問題なし』にせず、『②テストケース・前提自体の誤り』として設計書・.resxに基づく具体的な期待値案を提示してください。
-・画面UI上（ドロップダウンやMaxLength）で入力不可能な値や業務前提外のケースは過剰品質とみなし、『②過剰品質（対象外化候補）』として切り捨てる根拠を明記してください。
-・C#ソース上は正常分岐する条件でNG画面（Ctrl+V画像）が出ている場合は、即『⑤ソースの不具合』と断定せず、先に『③テスト実施ミス・エビデンス不備』（前提マスタ不足・環境設定差異・旧資材・画像誤貼付）の可能性を検証してください。
-・DB更新を伴う処理で画面キャプチャしかなくDB結果・ログが不足している場合は、『③エビデンス不備』として確認すべきテーブルと列を指摘してください。
-~~~
-
-</details>
-
-### 5-4. プロンプト3：修正コード差分の作成（⑤ソース不具合と判定されたケースのみ）
-
-~~~text
-判定で「⑤ソースの不具合」となったケースNo.[XXX]について、既存の実装方針（[技術スタック例：C# / .NET Framework 4.8 / WPF / 社内共通DB基盤 または ASP.NET MVC]）の作法を崩さずに修正する手順と、修正後のC#コード（変更前後の差分が分かる形）を出してください。デグレが起きやすい注意点もあわせて教えてください。
-~~~
-
----
-
-## 6. 【シナリオ1】逆引き詳細設計書・不整合チェックシートの一括精査（プロンプト S1-1〜S1-2）
+## 5. 【シナリオ1】逆引き詳細設計書・不整合チェックシートの一括精査（プロンプト S1-1〜S1-2）
 
 > 詳細ガイド：[`docs/04_reverse-design-verification.md`](docs/04_reverse-design-verification.md) ／ PM完了基準合意：[`docs/01_concept-and-pm-alignment.md`](docs/01_concept-and-pm-alignment.md)
+> 実践サンプル：[11: MVC](examples/11_mvc_scenario1_reverse_design.md) ｜ [21: WPF](examples/21_wpf_scenario1_reverse_design.md) ｜ [31: Spring Boot](examples/31_springboot_scenario1_reverse_design.md)
 
-### 6-1. 仕分け3区分定義（A / B / C）
+### 5-1. 仕分け3区分定義（A / B / C）
 
-- **区分A：実不整合（要対応）**：現行ソースの実装誤り・処理漏れ、または業務データ・画面動作に実害がある仕様不整合（該当C#ファイル・行番号と修正方針を提示）
+- **区分A：実不整合（要対応）**：現行ソースの実装誤り・処理漏れ、または業務データ・画面動作に実害がある仕様不整合（該当ファイル・行番号と修正方針を提示）
 - **区分B：Q&A合意の設計書未反映（コード修正不要）**：現行ソースはQ&A表・仕様確認シートの合意内容通りに実装されており、本体設計書への転記のみが漏れている箇所（反映先シート・項番案と設計書バックログ記録コメントを提示）
 - **区分C：表記ブレ・過剰品質・AI逆引きハルシネーション疑い（一括却下／確認返却）**：
   - `[C-1: 表記ブレ]` 半角/全角・用語の軽微な揺れ（例：`受注No` vs `受注番号`）や取消線（廃止仕様）の誤読など実害ゼロの指摘
   - `[C-2: 過剰品質]` 社内イントラ前提・UI入力制御（ドロップダウン固定・`maxlength` 等）・既存基盤作法を無視した過剰指摘
   - `[C-3: AI逆引きハルシネーション疑い]` 逆引き設計書・チェックシート側が推測補完した存在しないメソッド名・架空ルール・根拠不明な記述（PMへの事実確認コメントを提示）
 
-### 6-2. 【シナリオ1】プロンプト1（S1-1）：ドキュメント間トリアージと「裏取り対象ソース」の指名
+### 5-2. 【シナリオ1】プロンプト1（S1-1）：ドキュメント間トリアージと「裏取り対象ソース」の指名
 
 （添付：`00_ソース解析レポート.md`、対象機能の画面設計書PDF、有効行のみ抜粋した仕様確認シート・Q&A表 `.txt`、精査したい逆引き詳細設計書または不整合チェックシート抜粋 `.txt`［1回5〜15件目安・合計100〜150KB以内］）
 
@@ -573,12 +563,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 ・逆引き詳細設計書やチェックシート自体にも、AIの推測補完（ハルシネーション）、Q&A見落とし、実害のない表記ブレが含まれている前提で扱ってください。
 
 1. ドキュメント間の照合だけで一次判定できる項目の一覧（Q&A合意の本体未反映候補、明らかな表記ブレ・取消線誤読候補）
-2. 実質的な仕様不整合の有無や、逆引き記述の真偽を裏取りするために全文を読み込むべきソースコードのファイルパス一覧（画面層だけでなく呼び出し先のViewModel / Logic / DAO / 共通基盤 / .resx も含め、優先度順で最大5〜8ファイル程度）
+2. 実質的な仕様不整合の有無や、逆引き記述の真偽を裏取りするために全文を読み込むべきソースコードのファイルパス一覧（画面層だけでなく呼び出し先のViewModel / Form / Logic / Service / DAO / Mapper / 共通基盤 / .resx・messages.properties も含め、優先度順で最大5〜8ファイル程度）
 
 ※この時点では推測でコード不具合と断定せず、必要なファイルのリストアップと各ファイルで確認したい観点だけを出してください。
 ~~~
 
-### 6-3. 【シナリオ1】プロンプト2（S1-2）：指名ソース投入による3区分（A / B / C）一括仕分け
+### 5-3. 【シナリオ1】プロンプト2（S1-2）：指名ソース投入による3区分（A / B / C）一括仕分け
 
 （添付：指名されたソース実ファイル一式［`Convert-SourceToUtf8Text.ps1` またはVDI直貼り②で行番号付きUTF-8 `.txt` に変換したもの］）
 
@@ -607,9 +597,80 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 
 ---
 
+## 6. 【シナリオ2】単体テスト「すべてを疑う4点突合」（5区分判定 ＋ プロンプト1〜3）
+
+> 詳細ガイド：[`docs/05_unit-test-4way-verification.md`](docs/05_unit-test-4way-verification.md)
+> 実践サンプル：[12: MVC](examples/12_mvc_scenario2_unit_test_4way.md) ｜ [22: WPF](examples/22_wpf_scenario2_unit_test_4way.md) ｜ [32: Spring Boot](examples/32_springboot_scenario2_unit_test_4way.md)
+
+### 6-1. 「すべてを疑う4点突合」の5区分判定定義
+
+- **① 妥当（問題なし）**：仕様・テストケース・エビデンス・ソースすべて整合 → 確認完了の旨を出力
+- **② テストケース・前提自体の誤り・過剰品質**：テスト仕様書（AI生成含む）の前提ミス、期待値誤り、過剰品質ケース → ケース修正・対象外化の根拠とフィードバック文案を出力
+- **③ テスト実施ミス・エビデンス不備**：実施者の操作違い、初期データ準備ミス、古い資材での実施、証跡不足 → 再テスト依頼の手順とフィードバック文案を出力
+- **④ 設計書間の矛盾・仕様要確認**：画面設計・詳細設計・Q&A表の間で記述が食い違い正解が定まらない → PM/リーダーへの仕様確認質問文案を出力
+- **⑤ ソースの不具合（要修正）**：要件・テストともに妥当で実装側のバグまたは考慮漏れ → 該当ファイル・行・原因と修正コード差分を出力
+
+### 6-2. プロンプト1：前提資料の読み込みと「調査対象ソース」の指名
+
+（添付：`00_ソース解析レポート.md`、画面設計書［シート限定PDF等］、詳細設計書、仕様確認シート・Q&A・DB定義、単体テスト仕様書の `.txt` 抜粋［`ut_target_cases.txt`：5〜15件単位］ ※添付上限を超える場合は2回に分けて送信）
+
+~~~text
+これから単体テスト結果とテスト仕様書自体の妥当性を検証します。
+添付した設計書・補足資料・単体テスト仕様書（抜粋）と『00_ソース解析レポート.md』を読み込み、以下の2点を出力してください。
+
+1. 設計書やQ&A等のドキュメント間で、すでに記述の食い違いや曖昧な箇所があれば一覧化
+2. 今回の単体テスト項目を検証・原因調査するために全文を読み込むべきソースコードのファイルパス一覧（画面コードだけでなく呼び出し先のViewModel / Form / Logic / Service / DAO / Mapper / Repository / Entity / 定数ファイルも含め、優先度順で最大5〜8ファイル程度）
+
+※この時点では推測で原因を断定せず、必要なファイルのリストアップと各ファイルで確認したい観点だけを出してください。
+~~~
+
+### 6-3. プロンプト2：指名ソース＋エビデンス投入と「すべてを疑う4点突合」
+
+（添付：指名されたソース実ファイル一式［`nominated_sources_utf8.txt` または個別 `.txt`］ ＋ 対象ケースのエビデンス画像を `Win + Shift + S` → チャット欄へ `Ctrl + V` で直貼り［1回3〜5枚目安］）
+
+~~~text
+指名されたソースファイルとエビデンス画像を添付しました。
+先ほどの設計書・補足資料・単体テスト仕様書（抜粋）と突き合わせて検証してください。
+
+【重要前提】
+単体テスト仕様書自体（AI生成ケース含む）、テスト実施者の手順・前提データ理解、設計書の記述、ソースコードの「すべてに誤りや過剰品質の可能性がある」と疑ってゼロベースで検証してください。
+
+対象ケースについて、1件ずつ以下の項目で表にまとめてください。
+・ケースNo
+・判定区分（①問題なし / ②テストケース・前提自体の誤り・過剰 / ③テスト実施ミス・エビデンス不備 / ④設計書間の矛盾・仕様要確認 / ⑤ソースの不具合）
+・突合した根拠（設計書の記述、ソースのファイル名・該当処理、エビデンスの状態を突き合わせた理由）
+・テスト担当者（またはPM）へそのまま返せるフィードバックコメント案
+
+※判定にあたり追加で確認が必要な別ファイルがあれば、推測で進めずファイルパスを追加指名してください。
+~~~
+
+<details>
+<summary><b>💡 オプション追記：曖昧な期待値・過剰品質テスト・マスタ不備をさらに厳格に弾きたい場合の追記ブロック</b></summary>
+
+プロンプト2の末尾に以下を続けて貼り付けると、「正しく表示されること」等の曖昧ケースやマスタ未投入NGを誤って①や⑤に判定する事故を防げます。
+
+~~~text
+【追加の判定基準（厳格適用）】
+・期待値が「正しく表示されること」「エラーにならないこと」等と曖昧な場合は『①問題なし』にせず、『②テストケース・前提自体の誤り』として設計書・メッセージ定義に基づく具体的な期待値案を提示してください。
+・画面UI上（ドロップダウンやMaxLength）で入力不可能な値や業務前提外のケースは過剰品質とみなし、『②過剰品質（対象外化候補）』として切り捨てる根拠を明記してください。
+・ソース上は正常分岐する条件でNG画面（Ctrl+V画像）が出ている場合は、即『⑤ソースの不具合』と断定せず、先に『③テスト実施ミス・エビデンス不備』（前提マスタ不足・環境設定差異・旧資材・画像誤貼付）の可能性を検証してください。
+・DB更新を伴う処理で画面キャプチャしかなくDB結果・ログが不足している場合は、『③エビデンス不備』として確認すべきテーブルと列を指摘してください。
+~~~
+
+</details>
+
+### 6-4. プロンプト3：修正コード差分の作成（⑤ソース不具合と判定されたケースのみ）
+
+~~~text
+判定で「⑤ソースの不具合」となったケースNo.[XXX]について、既存の実装方針（[技術スタック例：C# / .NET Framework 4.8 / ASP.NET MVC 5 または WPF、あるいは Java 17 / Spring Boot 3.x / Thymeleaf + MyBatis]）の作法を崩さずに修正する手順と、修正後のソースコード（変更前後の差分が分かる形）を出してください。デグレが起きやすい注意点もあわせて教えてください。
+~~~
+
+---
+
 ## 7. 【シナリオ3】ファイル指名型の不具合原因調査と既存作法厳守の最小差分修正（プロンプト S3-1〜S3-3）
 
-> 詳細ガイド：[`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) ／ C# MVC・WPFアーキテクチャ別の罠：[`docs/03_csharp-architecture-playbook.md`](docs/03_csharp-architecture-playbook.md)
+> 詳細ガイド：[`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) ／ アーキテクチャ別の罠：[`docs/03_architecture-playbook.md`](docs/03_architecture-playbook.md)
+> 実践サンプル：[13: MVC](examples/13_mvc_scenario3_bug_investigation.md) ｜ [23: WPF](examples/23_wpf_scenario3_bug_investigation.md) ｜ [33: Spring Boot](examples/33_springboot_scenario3_bug_investigation.md)
 
 ### 7-1. 【シナリオ3】プロンプト1（S3-1）：不具合事象の整理と「調査対象ソース」の指名
 
@@ -620,15 +681,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 添付した『00_ソース解析レポート.md』、事象・再現手順メモ、エラー画面キャプチャを読み込み、以下の2点を出力してください。
 
 1. 現時点で想定される原因仮説の切り分け（①画面UI・JS・XAMLバインディング層 / ②業務ロジック・状態引き継ぎ層 / ③共通基盤・DB・文字コード層 / ④マスタデータ・環境設定・古い資材などの非コード要因）
-2. 原因を特定するために全文を読み込むべきソースコードのファイルパス一覧（対象画面一式に加え、継承元の BaseController / BaseViewModel、共通DB基盤 DbManager / DbExecutor、画面固有 .js / Converter / .resx も含め、優先度順で最大5〜8ファイル程度）
+2. 原因を特定するために全文を読み込むべきソースコードのファイルパス一覧（対象画面一式に加え、継承元の BaseController / BaseViewModel、共通DB基盤 DbManager / DbExecutor、画面固有 .js / Converter / *Mapper.xml / .resx・messages.properties も含め、優先度順で最大5〜8ファイル程度）
 
-※ASP.NET MVCの場合は「Controller + ViewModel + .cshtml + 画面固有.js」、WPFの場合は「.xaml + .xaml.cs（省略禁止） + ViewModel + 関連Converter」をセットで候補に含めてください。
+※ASP.NET MVCの場合は「Controller + ViewModel + .cshtml + 画面固有.js」、WPFの場合は「.xaml + .xaml.cs（省略禁止） + ViewModel + 関連Converter」、Spring Bootの場合は「Controller + Form + Thymeleaf .html + 画面固有.js + Service + *Mapper.xml（省略禁止）」をセットで候補に含めてください。
 ※この時点では推測で原因や修正コードを断定せず、指名ファイルごとの確認観点のみを出してください。
 ~~~
 
 ### 7-2. 【シナリオ3】プロンプト2（S3-2）：指名ソース投入による根本原因の特定
 
-（添付：指名されたソース実ファイル一式［`Convert-SourceToUtf8Text.ps1` またはVDI直貼り②で行番号付きUTF-8 `.txt` に変換したもの］＋ 必要に応じて対象テーブルのデータ抜粋や機密マスク済み `.config` 抜粋）
+（添付：指名されたソース実ファイル一式［`Convert-SourceToUtf8Text.ps1` またはVDI直貼り②で行番号付きUTF-8 `.txt` に変換したもの］＋ 必要に応じて対象テーブルのデータ抜粋や機密マスク済み `.config` / `.yml` 抜粋）
 
 ~~~text
 指名されたソースファイルを添付しました。
@@ -647,9 +708,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 特定されたソース不具合について、以下の【既存アーキテクチャ厳守ルール】に従って最小差分の修正案を作成してください。
 
 【既存アーキテクチャ厳守ルール（絶対遵守）】
-1. 現行ターゲットフレームワーク（[例：C# / .NET Framework 4.8 / ASP.NET MVC 5 または WPF]）でそのままコンパイル可能な構文のみを使用すること（勝手に最新C#構文や全面的な async/await 化を持ち込まない）。
-2. 新規NuGetパッケージ（EF Core / Dapper / DIコンテナ / MVVMライブラリ等）の追加、クラス分割、デザインパターン変更などのリファクタリングは一切行わないこと。
-3. 既存の実装作法（DI有無、BaseController / BaseViewModel の継承規約、DbManager / DbExecutor のトランザクション・例外処理、WPFのコードビハインド混在構造、StringBuilder パラメータ化SQL、DataTable / DataRow の DBNull ガード、.resx メッセージ参照）を100%踏襲し、変更行数を最小限に抑えること。
+1. 現行ターゲットフレームワーク（[例：C# / .NET Framework 4.8 / ASP.NET MVC 5・WPF、または Java 17 / Spring Boot 3.x / Thymeleaf + MyBatis]）でそのままコンパイル可能な構文のみを使用すること（勝手に最新構文や全面的な非同期/リアクティブ化を持ち込まない）。
+2. 新規パッケージ・ライブラリ（EF Core / Dapper / JPA / WebFlux / 新規DIコンテナ / MVVMライブラリ等）の追加、クラス分割、デザインパターン変更などのリファクタリングは一切行わないこと。
+3. 既存の実装作法（DI有無、BaseController / BaseViewModel の継承規約、DbManager / DbExecutor・MyBatis Mapper・@Transactional のトランザクション/例外処理、WPFのコードビハインド混在構造、StringBuilder パラメータ化SQL・XML動的SQL、DataTable / DataRow の DBNull ガード、.resx / messages.properties 参照）を100%踏襲し、変更行数を最小限に抑えること。
 
 【出力項目】
 1. 修正方針サマリ（既存構造を壊さず最小リスクで直すポイント）
@@ -657,21 +718,23 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-Source
 3. デグレ防止・横展開影響チェックリスト
    ・ASP.NET MVCの場合：エラー再描画時の ViewBag/ViewData 再設定、HiddenFor 保持、disabled/[Bind] 影響、画面JSとModelStateの二重検証整合
    ・WPFの場合：Bindingパス一致、UpdateSourceTrigger の反映タイミング、.xaml.cs イベントハンドラとの二重発火・競合、DataGrid SelectedItem の未選択（null）ガード
-   ・共通メソッド／DAOを変更した場合：呼び出し元の他画面・バッチへの影響と再テストすべき観点
+   ・Spring Bootの場合：BindingResult・業務エラー再描画時の Model 選択肢再設定、th:field hidden（version等）保持、@Transactional(rollbackFor) 範囲、MyBatis XML <if test> のOGNL型比較
+   ・共通メソッド／DAO／Mapperを変更した場合：呼び出し元の他画面・バッチへの影響と再テストすべき観点
 ~~~
 
 ---
 
-## 8. ASP.NET MVC / WPF 指名漏れ防止チェック表 ＆ 詳細ドキュメント一覧
+## 8. ASP.NET MVC / WPF / Spring Boot 指名漏れ防止チェック表 ＆ 詳細ドキュメント一覧
 
 ### 8-1. プロンプト1の指名結果に対する「必須セット漏れ」クイックチェック表
 
 Copilotがプロンプト1で5〜8ファイルを指名した際、以下の相棒ファイルが抜けていたら手動で1〜2個追加して変換すると、1発で原因に到達できます。
 
-| アーキテクチャ | 必ずセットで含める指名ファイル（5〜8ファイル枠内） | よくある見落とし罠（[`docs/03`](docs/03_csharp-architecture-playbook.md) 参照） |
+| アーキテクチャ | 必ずセットで含める指名ファイル（5〜8ファイル枠内） | よくある見落とし罠（[`docs/03`](docs/03_architecture-playbook.md) 参照） |
 | :--- | :--- | :--- |
 | **ASP.NET MVC**<br>（例：`OrderFlow.Web`） | 1. 対象 `*Controller.cs`（100KB超なら `Controller.cs:100-280` で抜粋）<br>2. 対象 `*ViewModel.cs`<br>3. 対象 `Views/*/*.cshtml`<br>4. 画面固有 `Scripts/app/*.js`（存在する場合）<br>5. 呼び出し先 `*Logic.cs` / `*Dao.cs` ＋ `Common/BaseController.cs` / `DbManager.cs`<br>6. 文言・設定突合時は `Resources/Messages.resx` / `Web.config` | ・画面JSと `ModelState` の二重バリデーション乖離<br>・`!ModelState.IsValid` 再描画時の `ViewBag` ドロップダウン空落ち<br>・`HiddenFor` 欠落や `disabled` / `[Bind]` によるPOST値消失 |
 | **WPF**<br>（例：`WarehouseClient.Wpf`） | 1. 対象 `Views/*Window.xaml`<br>2. 対象 `Views/*Window.xaml.cs`（**MVVM画面でも省略厳禁**）<br>3. 対象 `ViewModels/*ViewModel.cs`<br>4. XAML内で参照している `Converters/*Converter.cs`<br>5. 呼び出し先 `*Logic.cs` / `*Dao.cs` ＋ `Common/BaseViewModel.cs` / `DbExecutor.cs`<br>6. 文言・ストアド突合時は `Properties/Resources.resx` / `*.sql` | ・`.xaml.cs` イベントハンドラと ViewModel `ICommand` の二重更新競合<br>・`UpdateSourceTrigger=LostFocus` 起因のFキー／ツールバー押下時未反映<br>・`{Binding}` パス誤り（例外にならず空欄になるサイレント失敗）<br>・`DataRow` の `DBNull.Value` キャスト例外 |
+| **Spring Boot**<br>（例：`ProcureFlow.Boot`） | 1. 対象 `*Controller.java`<br>2. 対象 `*Form.java`<br>3. 対象 `templates/*/*.html`（または `.jsp`）<br>4. 画面固有 `static/js/*.js`（存在する場合）<br>5. 呼び出し先 `*Service.java` ＋ `*Mapper.java` ＋ **`*Mapper.xml`（省略厳禁）**<br>6. 文言・設定突合時は `messages.properties` / `application.yml` | ・業務エラー再描画時の `Model`（プルダウン選択肢）再設定漏れ<br>・`th:field="*{version}"` hidden 欠落・`disabled` によるPOST消失<br>・`BigDecimal.compareTo`（`> 0` vs `>= 0`）と画面JS/Formの乖離<br>・`@Transactional(rollbackFor)` 漏れ・MyBatis `<if test="x == '1'">` OGNL罠 |
 
 ### 8-2. リポジトリ全ドキュメント・スクリプト・実践サンプル一覧
 
@@ -681,13 +744,13 @@ Copilotがプロンプト1で5〜8ファイルを指名した際、以下の相�
 | [`docs/00_onboarding-for-beginners.md`](docs/00_onboarding-for-beginners.md) | **【超入門ガイド】** AI駆動開発やPowerShellがはじめての方向け・専門用語ゼロのやさしい解説＆不安解消Q&A |
 | [`docs/01_concept-and-pm-alignment.md`](docs/01_concept-and-pm-alignment.md) | 「非対称AIによるAI疲れ」の打開策・PMとの完了基準（過剰品質・表記ブレ切り捨て）合意テンプレ |
 | [`docs/02_context-optimization.md`](docs/02_context-optimization.md) | 100〜150KB上限と内部RAGチャンク落ち対策・Excel設計書PDF化／TSV抜粋／`Win+Shift+S` 直貼り詳細手順 |
-| [`docs/03_csharp-architecture-playbook.md`](docs/03_csharp-architecture-playbook.md) | ASP.NET MVC / WPF / 独自DB基盤別のファイル指名パターンとレガシーC#特有の重点検証観点 |
+| [`docs/03_architecture-playbook.md`](docs/03_architecture-playbook.md) | ASP.NET MVC / WPF / Spring Boot 別のファイル指名パターンとレガシー・ハイブリッド特有の重点検証観点 |
 | [`docs/04_reverse-design-verification.md`](docs/04_reverse-design-verification.md) | シナリオ1詳細：逆引き詳細設計書・大量チェックシートを区分A/B/Cへ一括トリアージする実践手順 |
 | [`docs/05_unit-test-4way-verification.md`](docs/05_unit-test-4way-verification.md) | シナリオ2詳細：単体テスト「すべてを疑う4点突合」と5区分判定（①〜⑤）の完全運用マニュアル |
-| [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) | シナリオ3詳細：ファイル指名型の不具合調査と既存作法（DIなし/DbManager/CodeBehind等）厳守の最小差分修正 |
+| [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) | シナリオ3詳細：ファイル指名型の不具合調査と既存作法厳守の最小差分修正 |
 | [`docs/07_pm-stakeholder-assurance-guide.md`](docs/07_pm-stakeholder-assurance-guide.md) | **【PM・関係者向け】** 品質担保・安全性・生産性の解説ガイド（専門用語なし・FAQ・5分説明テンプレ付） |
-| [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) | C# MVC/WPF対応ソース構造リスト（`raw_index.txt`）抽出スクリプト本体 |
+| [`scripts/Extract-SourceIndex.ps1`](scripts/Extract-SourceIndex.ps1) | MVC / WPF / Spring Boot 対応ソース構造リスト（`raw_index.txt`）抽出スクリプト本体 |
 | [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) | 指名ソース一式のBOMなしUTF-8 `.txt` 変換（結合／個別・行番号付与・機密マスク・サイズ警告付き）本体 |
-| [`examples/00_onboarding_hands_on_sample.md`](examples/00_onboarding_hands_on_sample.md) | **【超入門ハンズオン版】** たった3ファイル・3ケースで基本の流れを体験できる10分お試し練習キット付きサンプル |
-| [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) | **【実戦フルスペック版①】** ASP.NET MVC（`OrderFlow.Web` 出荷指示登録）の解析レポート〜4点突合〜最小差分修正 |
-| [`examples/sample_wpf_analysis_and_4way.md`](examples/sample_wpf_analysis_and_4way.md) | **【実戦フルスペック版②】** WPF（`WarehouseClient.Wpf` 在庫引当・出荷検品）の解析レポート〜4点突合〜最小差分修正 |
+| **10系：ASP.NET MVC サンプル**<br>（`OrderFlow.Web`） | [`10 Onboarding`](examples/10_mvc_onboarding.md) ｜ [`11 シナリオ1`](examples/11_mvc_scenario1_reverse_design.md) ｜ [`12 シナリオ2`](examples/12_mvc_scenario2_unit_test_4way.md) ｜ [`13 シナリオ3`](examples/13_mvc_scenario3_bug_investigation.md) |
+| **20系：WPF サンプル**<br>（`WarehouseClient.Wpf`） | [`20 Onboarding`](examples/20_wpf_onboarding.md) ｜ [`21 シナリオ1`](examples/21_wpf_scenario1_reverse_design.md) ｜ [`22 シナリオ2`](examples/22_wpf_scenario2_unit_test_4way.md) ｜ [`23 シナリオ3`](examples/23_wpf_scenario3_bug_investigation.md) |
+| **30系：Spring Boot サンプル**<br>（`ProcureFlow.Boot`） | [`30 Onboarding`](examples/30_springboot_onboarding.md) ｜ [`31 シナリオ1`](examples/31_springboot_scenario1_reverse_design.md) ｜ [`32 シナリオ2`](examples/32_springboot_scenario2_unit_test_4way.md) ｜ [`33 シナリオ3`](examples/33_springboot_scenario3_bug_investigation.md) |
