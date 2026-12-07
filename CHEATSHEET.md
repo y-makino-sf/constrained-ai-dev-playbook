@@ -1,8 +1,13 @@
 # 【実作業用】1ページ完結 VDIコピペ対応 PowerShell 5.1 ＆ M365 Copilot 全プロンプト集（CHEATSHEET）
 
-> **このページの使い方（VDI・客先リモート環境向け）**
-> `.ps1` ファイルのダウンロードやスクリプト実行（`ExecutionPolicy`）が制限された開発端末でも、**この1ページをブラウザで開いて各コードブロック右上のコピーボタンを押すだけ**で、Windows PowerShell 5.1 コンソールと **Web版 Microsoft 365 Copilot Chat（職場アカウント / Think Deeperモード）** による全検証パイプラインを実行できます。
-> 背景思想や詳細な解説は [`README.md`](README.md) および各章ドキュメント（[ページ末尾のリンク表](#8-aspnet-mvc--wpf-指名漏れ防止チェック表--詳細ドキュメント一覧)）を参照してください。
+**このページの使い方（VDI・客先リモート環境向け）**：`.ps1` ファイルのダウンロードやスクリプト実行（`ExecutionPolicy`）が制限された開発端末でも、**この1ページをブラウザで開いて各コードブロック右上のコピーボタンを押すだけ**で、Windows PowerShell 5.1 コンソールと **Web版 Microsoft 365 Copilot Chat（職場アカウント / Think Deeperモード）** による全検証パイプラインを実行できます。背景思想や詳細な解説は [`README.md`](README.md) および各章ドキュメント（[ページ末尾のリンク表](#8-aspnet-mvc--wpf-指名漏れ防止チェック表--詳細ドキュメント一覧)）を参照してください。
+
+> [!TIP]
+> **🔰 はじめてこのチートシートを使う方へ**
+> やることは **「①初回だけ目次作成（`raw_index.txt` → プロンプト0） → ②プロンプト1で読むべきファイルを指名させる → ③プロンプト2で突合させる」** のたった3ステップだけです！
+> いきなり本番案件で試す前に、専門用語ゼロで仕組みをやさしく理解したい方や手元のPCで安全に10分練習したい方は、まず以下の超入門ガイド＆ハンズオンから始めてみてください。
+> - 📘 **やさしい解説**：[`第0章：AI駆動開発の超入門ガイド`](docs/00_onboarding-for-beginners.md)
+> - 🧪 **10分お試し体験**：[`【超入門ハンズオン】たった3ファイル・3ケースで体験するはじめてのAI突合`](examples/00_onboarding_hands_on_sample.md)
 
 ---
 
@@ -673,6 +678,7 @@ Copilotがプロンプト1で5〜8ファイルを指名した際、以下の相�
 | ファイル | 困ったときの参照先 |
 | :--- | :--- |
 | [`README.md`](README.md) | プロジェクト全体像・4段階パイプライン図・5分クイックスタート |
+| [`docs/00_onboarding-for-beginners.md`](docs/00_onboarding-for-beginners.md) | **【超入門ガイド】** AI駆動開発やPowerShellがはじめての方向け・専門用語ゼロのやさしい解説＆不安解消Q&A |
 | [`docs/01_concept-and-pm-alignment.md`](docs/01_concept-and-pm-alignment.md) | 「非対称AIによるAI疲れ」の打開策・PMとの完了基準（過剰品質・表記ブレ切り捨て）合意テンプレ |
 | [`docs/02_context-optimization.md`](docs/02_context-optimization.md) | 100〜150KB上限と内部RAGチャンク落ち対策・Excel設計書PDF化／TSV抜粋／`Win+Shift+S` 直貼り詳細手順 |
 | [`docs/03_csharp-architecture-playbook.md`](docs/03_csharp-architecture-playbook.md) | ASP.NET MVC / WPF / 独自DB基盤別のファイル指名パターンとレガシーC#特有の重点検証観点 |
@@ -681,5 +687,6 @@ Copilotがプロンプト1で5〜8ファイルを指名した際、以下の相�
 | [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) | シナリオ3詳細：ファイル指名型の不具合調査と既存作法（DIなし/DbManager/CodeBehind等）厳守の最小差分修正 |
 | [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) | C# MVC/WPF対応ソース構造リスト（`raw_index.txt`）抽出スクリプト本体 |
 | [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) | 指名ソース一式のBOMなしUTF-8 `.txt` 変換（結合／個別・行番号付与・機密マスク・サイズ警告付き）本体 |
-| [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) | 実践入出力サンプル①：ASP.NET MVC（`OrderFlow.Web` 出荷指示登録）の解析レポート〜4点突合〜最小差分修正 |
-| [`examples/sample_wpf_analysis_and_4way.md`](examples/sample_wpf_analysis_and_4way.md) | 実践入出力サンプル②：WPF（`WarehouseClient.Wpf` 在庫引当・出荷検品）の解析レポート〜4点突合〜最小差分修正 |
+| [`examples/00_onboarding_hands_on_sample.md`](examples/00_onboarding_hands_on_sample.md) | **【超入門ハンズオン版】** たった3ファイル・3ケースで基本の流れを体験できる10分お試し練習キット付きサンプル |
+| [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) | **【実戦フルスペック版①】** ASP.NET MVC（`OrderFlow.Web` 出荷指示登録）の解析レポート〜4点突合〜最小差分修正 |
+| [`examples/sample_wpf_analysis_and_4way.md`](examples/sample_wpf_analysis_and_4way.md) | **【実戦フルスペック版②】** WPF（`WarehouseClient.Wpf` 在庫引当・出荷検品）の解析レポート〜4点突合〜最小差分修正 |

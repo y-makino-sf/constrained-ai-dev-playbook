@@ -5,6 +5,15 @@
 
 ---
 
+> [!IMPORTANT]
+> ### 🔰 AI駆動開発・Copilot活用がはじめての方へ（15分オンボーディング導線）
+> 「AI駆動開発って難しそう…」「いきなり本番案件のコードでPowerShellを動かすのは少し不安…」という方は、まず以下の2つから始めてみてください。**専門用語なし・手元で安全に試せる練習キット付き**で、合計15分ほどで全体の流れがスッキリ掴めます。
+>
+> 1. 📖 **[第0章：AI駆動開発の超入門ガイド（docs/00_onboarding-for-beginners.md）](docs/00_onboarding-for-beginners.md)** ―― なぜこの手順が安全でラクなのかを日常言葉で5分解説
+> 2. 🧪 **[【超入門ハンズオン】たった3ファイル・3ケースで体験するはじめてのAI突合（examples/00_onboarding_hands_on_sample.md）](examples/00_onboarding_hands_on_sample.md)** ―― 10分お試し練習キット付き・紙芝居式ウォークスルー
+
+---
+
 > [!TIP]
 > ### ⚡ 最速導線：今すぐVDI・客先リモート端末から実作業を回したい方へ
 > ブラウザで **1ページ開くだけ** で、`.ps1` 保存・実行制限のあるVDI環境でもそのままコピー＆ペーストできる **PowerShell 5.1 スクリプト**、**投入データ前処理テーブル**、**全シナリオ（0〜3）確定プロンプト** が揃います。
@@ -149,6 +158,7 @@ constrained-ai-dev-playbook/
 ├── README.md                                  # 本ファイル（全体概要・思想・クイックスタート・目次）
 ├── CHEATSHEET.md                              # 【実作業用】1ページ完結 VDIコピペ用PS 5.1＆全プロンプト集
 ├── docs/
+│   ├── 00_onboarding-for-beginners.md         # 🔰 第0章：AI駆動開発・Copilot活用の超入門ガイド（はじめての方向け）
 │   ├── 01_concept-and-pm-alignment.md         # 第1章：制約環境AI開発の思想・非対称AI疲れ・PM完了基準合意
 │   ├── 02_context-optimization.md             # 第2章：トークン制約(100〜150KB)とExcel/Q&A/テスト/証跡前処理
 │   ├── 03_csharp-architecture-playbook.md     # 第3章：ASP.NET MVC / WPF別の指名パターンと重点検証ポイント
@@ -159,14 +169,17 @@ constrained-ai-dev-playbook/
 │   ├── Extract-CSharpSourceIndex.ps1          # C# MVC/WPF対応ソース構造リスト（raw_index.txt）抽出
 │   └── Convert-SourceToUtf8Text.ps1           # 指名ソース一式の行番号付きBOMなしUTF-8 .txt変換・機密マスク
 └── examples/
-    ├── sample_mvc_analysis_and_4way.md        # 実践サンプル（ASP.NET MVC：OrderFlow.Web 出荷指示登録）
-    └── sample_wpf_analysis_and_4way.md        # 実践サンプル（WPF：WarehouseClient.Wpf 在庫引当・出荷検品）
+    ├── 00_onboarding_hands_on_sample.md       # 🔰 超入門ハンズオン版（3ファイル・3ケース＋10分お試し練習キット付）
+    ├── sample_mvc_analysis_and_4way.md        # 実戦フルスペック版（ASP.NET MVC：OrderFlow.Web 出荷指示登録）
+    └── sample_wpf_analysis_and_4way.md        # 実戦フルスペック版（WPF：WarehouseClient.Wpf 在庫引当・出荷検品）
 ```
 
 ### 困りごと別・逆引きガイド
 
 | 今の状況・やりたいこと | 最初に開くファイル |
 | :--- | :--- |
+| **🔰 AI駆動開発・M365 Copilot活用がはじめて**で、専門用語なしに仕組みと安全性をやさしく理解したい | [`docs/00_onboarding-for-beginners.md`](docs/00_onboarding-for-beginners.md) |
+| **🔰 いきなり本番案件で試す前に**、たった3ファイル・3ケースの練習キットで10分だけAI突合を体験したい（**超入門ハンズオン版**） | [`examples/00_onboarding_hands_on_sample.md`](examples/00_onboarding_hands_on_sample.md) |
 | VDIから今すぐスクリプトとプロンプトをコピペして作業を始めたい | [`CHEATSHEET.md`](CHEATSHEET.md) |
 | PM・上流リーダーと「表記ブレ・過剰品質の切り捨て基準」を事前合意したい／返答テンプレが欲しい | [`docs/01_concept-and-pm-alignment.md`](docs/01_concept-and-pm-alignment.md) |
 | Excel設計書（方眼紙・吹き出し・取消線）・Q&A・NG行5〜15件・証跡画像を正しく前処理したい | [`docs/02_context-optimization.md`](docs/02_context-optimization.md) |
@@ -176,8 +189,8 @@ constrained-ai-dev-playbook/
 | 不具合原因を行単位で特定し、既存アーキテクチャを壊さない最小差分修正とデグレ点検を行いたい | [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) |
 | ソリューション全体の軽量インデックス（`raw_index.txt`）を抽出するスクリプト本体を見る | [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) |
 | 指名された5〜8ファイルをBOMなしUTF-8 `.txt`（行番号・サイズ警告・機密マスク付）へ変換するスクリプト本体を見る | [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) |
-| ASP.NET MVC（`OrderFlow.Web`）での初回解析〜4点突合〜最小修正の通し実例を見たい | [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) |
-| WPFハイブリッド（`WarehouseClient.Wpf`）での初回解析〜4点突合〜最小修正の通し実例を見たい | [`examples/sample_wpf_analysis_and_4way.md`](examples/sample_wpf_analysis_and_4way.md) |
+| ASP.NET MVC（`OrderFlow.Web`）での初回解析〜4点突合〜最小修正の通し実例を見たい（**実戦フルスペック版［MVC］**） | [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) |
+| WPFハイブリッド（`WarehouseClient.Wpf`）での初回解析〜4点突合〜最小修正の通し実例を見たい（**実戦フルスペック版［WPF］**） | [`examples/sample_wpf_analysis_and_4way.md`](examples/sample_wpf_analysis_and_4way.md) |
 
 ---
 
