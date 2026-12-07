@@ -14,11 +14,11 @@ Web版 M365 Copilot Chat を使って単体テスト検証や不具合調査を�
 ```mermaid
 flowchart LR
     subgraph MVC["ASP.NET MVC（OrderFlow.Web 構成例）"]
-        M_VIEW["Views/Shipment/Entry.cshtml<br/>(Form / HiddenFor / disabled / ViewBag)"]
-        M_JS["Scripts/app/shipment-entry.js<br/>(独自jQuery検証 / Ajax URL)"]
-        M_VM["Models/ShipmentEntryViewModel.cs<br/>(DataAnnotations / Bind / ReadOnly)"]
-        M_CTRL["Controllers/ShipmentController.cs<br/>(ModelState / ViewBag再設定 / new Logic)"]
-        M_BASE["Common/BaseController.cs<br/>(Session認可 / 暗黙Transaction / 例外ログ)"]
+        M_VIEW["Views/Shipment/Entry.cshtml\n(Form / HiddenFor / disabled / ViewBag)"]
+        M_JS["Scripts/app/shipment-entry.js\n(独自jQuery検証 / Ajax URL)"]
+        M_VM["Models/ShipmentEntryViewModel.cs\n(DataAnnotations / Bind / ReadOnly)"]
+        M_CTRL["Controllers/ShipmentController.cs\n(ModelState / ViewBag再設定 / new Logic)"]
+        M_BASE["Common/BaseController.cs\n(Session認可 / 暗黙Transaction / 例外ログ)"]
         M_VIEW --> M_JS
         M_VIEW --> M_CTRL
         M_VM --> M_CTRL
@@ -26,11 +26,11 @@ flowchart LR
     end
 
     subgraph WPF["WPF ハイブリッド（WarehouseClient.Wpf 構成例）"]
-        W_XAML["Views/StockAllocationWindow.xaml<br/>(Binding / UpdateSourceTrigger / Converter / Event)"]
-        W_CB["Views/StockAllocationWindow.xaml.cs<br/>(Loaded / SelectionChanged / Click / ShowDialog)"]
-        W_VM["ViewModels/StockAllocationViewModel.cs<br/>(RelayCommand / OnPropertyChanged / new Logic)"]
-        W_CONV["Converters/QuantityWarningBrushConverter.cs<br/>(IValueConverter / 閾値判定 / ConvertBack未実装)"]
-        W_BASE["Common/BaseViewModel.cs<br/>(SetProperty / RelayCommand共通実装)"]
+        W_XAML["Views/StockAllocationWindow.xaml\n(Binding / UpdateSourceTrigger / Converter / Event)"]
+        W_CB["Views/StockAllocationWindow.xaml.cs\n(Loaded / SelectionChanged / Click / ShowDialog)"]
+        W_VM["ViewModels/StockAllocationViewModel.cs\n(RelayCommand / OnPropertyChanged / new Logic)"]
+        W_CONV["Converters/QuantityWarningBrushConverter.cs\n(IValueConverter / 閾値判定 / ConvertBack未実装)"]
+        W_BASE["Common/BaseViewModel.cs\n(SetProperty / RelayCommand共通実装)"]
         W_XAML --> W_CB
         W_XAML --> W_VM
         W_XAML --> W_CONV
@@ -38,10 +38,10 @@ flowchart LR
     end
 
     subgraph COMMON["共通バックエンド層（MVC / WPF 共通の罠）"]
-        C_LOGIC["Logics/*Logic.cs<br/>(DIなし new Dao / 業務計算・パース)"]
-        C_DAO["Dao/*Dao.cs<br/>(StringBuilder動的SQL / DataTable / DBNull)"]
-        C_DB["Common/DbManager.cs または DbExecutor.cs<br/>(暗黙トランザクション / 例外握りつぶし)"]
-        C_RES["Resources/*.resx ・ *.config ・ *.sql<br/>(文言ID / 閾値 / ストアド内部仕様)"]
+        C_LOGIC["Logics/*Logic.cs\n(DIなし new Dao / 業務計算・パース)"]
+        C_DAO["Dao/*Dao.cs\n(StringBuilder動的SQL / DataTable / DBNull)"]
+        C_DB["Common/DbManager.cs または DbExecutor.cs\n(暗黙トランザクション / 例外握りつぶし)"]
+        C_RES["Resources/*.resx ・ *.config ・ *.sql\n(文言ID / 閾値 / ストアド内部仕様)"]
         C_LOGIC --> C_DAO --> C_DB
         C_DAO -.参照.-> C_RES
     end
