@@ -104,10 +104,13 @@ src/main/resources/mapper/PurchaseOrderMapper.xml
 .\scripts\Convert-SourceToUtf8Text.ps1 -ProjectRoot $projectRoot -Paths $nominated
 ```
 
-> **Clipboard 経由で確実に実行したい場合（ExecutionPolicy 制限端末でも動作）**：
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-ProjectRoot`（別名 `-SolutionRoot`）：**自分のSpring Bootリポジトリのルート**（`pom.xml` / `build.gradle` があるフォルダ、例：`"C:\Work\my-spring-app"`）へ書き換えます。
+> - `-Paths $nominated`（または `-UseClipboard`）：実務では **S1-1 で Copilot が返した指名リストを `Ctrl + C` でコピーして `-UseClipboard` で実行**するのが最速です（番号・日本語補足が付いたまま自動解析。MyBatis 案件では `*Mapper.xml` が入っているか5秒確認してください）。
+> - **ExecutionPolicy 制限環境（VDI等）の場合**（個別出力したいときは `-SplitFiles` を追加）：
 > ```powershell
 > $nominated | Set-Clipboard
-> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -ProjectRoot $projectRoot -UseClipboard
+> powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -ProjectRoot "C:\Work\my-spring-app" -UseClipboard
 > ```
 
 **実際の実行ログ（実測値）**：

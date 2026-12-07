@@ -101,6 +101,11 @@ Properties/Resources.resx
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -UseClipboard
 ```
 
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-SolutionRoot`（別名 `-ProjectRoot`）：**自分のWPFソリューション／プロジェクトルート**（例：`"C:\Work\MyWpfClient"`）へ書き換えます。
+> - `-UseClipboard`：クリップボードから指名ファイル一覧を読み込みます。実務では **S1-1 で Copilot が返したリストをブラウザから `Ctrl + C` するだけ**でそのまま実行できます（番号・日本語補足が付いたまま自動抽出。必ず `.xaml.cs` が入っているか5秒確認してください）。
+> - よく使う任意オプション：`-SplitFiles`（1ファイル結合でなく個別 `.txt` 出力）、`-OutputDirectory`（デスクトップ以外への出力）、`path:開始行-終了行`（巨大ファイルの部分抜粋）。
+
 <details>
 <summary>👀 出力された <code>nominated_sources_utf8.txt</code>（実測 19.0 KB）の主要抜粋と行番号 <code>Lxx</code></summary>
 

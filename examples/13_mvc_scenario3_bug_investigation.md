@@ -74,7 +74,10 @@ Web.config
 .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -Paths $nominated
 ```
 
-> **ExecutionPolicy 制限環境（VDI等）の場合**：`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` を先に実行するか、`$nominated | Set-Clipboard` 後に `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -UseClipboard` を実行してください。
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-SolutionRoot`（別名 `-ProjectRoot`）：**自分のPJのソリューション／プロジェクトルート**（例：`"C:\Work\MyOrderSystem"`）へ書き換えます。
+> - `-Paths $nominated`（または `-UseClipboard`）：実務では **S3-1 で Copilot が返した指名リストを `Ctrl + C` でそのままコピー**して `-UseClipboard` で渡すのが最速です（`Web.config` のパスワード等は既定 `-MaskSecrets $true` で自動マスクされます）。
+> - **ExecutionPolicy 制限環境（VDI等）の場合**：`$nominated | Set-Clipboard` 後に `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\MyOrderSystem" -UseClipboard` を実行してください。
 
 **実際の実行ログ（実測結果）：**
 ```text

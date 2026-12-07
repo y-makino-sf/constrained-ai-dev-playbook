@@ -84,7 +84,10 @@ Dao/ShipmentDao.cs
 .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -Paths $nominated
 ```
 
-> **ExecutionPolicy 制限環境（VDI等）の場合**：`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` を先に実行するか、`$nominated | Set-Clipboard` 後に `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -UseClipboard` を実行してください。
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-SolutionRoot`（別名 `-ProjectRoot`）：**自分のPJのソリューション／プロジェクトルート**（例：`"C:\Work\MyOrderSystem"`）へ書き換えます。
+> - `-Paths $nominated`（または `-UseClipboard`）：実務では **プロンプト S1-1 で Copilot が返した指名リストをブラウザから `Ctrl + C` でそのままコピー**し、`$nominated` を手入力せず `-UseClipboard` で実行するのが最速です（番号・日本語コメントが付いたまま自動抽出されます）。
+> - **ExecutionPolicy 制限環境（VDI等）の場合**：`$nominated | Set-Clipboard` 後に `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot "C:\Work\MyOrderSystem" -UseClipboard` で確実に動作します（個別ファイル出力したい場合は末尾に `-SplitFiles` を追加）。
 
 **実際の実行ログ（実測結果）：**
 ```text

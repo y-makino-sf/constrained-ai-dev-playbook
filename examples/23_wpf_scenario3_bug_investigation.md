@@ -97,6 +97,11 @@ Common/BaseViewModel.cs
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -SolutionRoot $practiceRoot -UseClipboard
 ```
 
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-SolutionRoot`（別名 `-ProjectRoot`）：**自分のWPFソリューション／プロジェクトルート**（例：`"C:\Work\MyWpfClient"`）へ書き換えます。
+> - `-UseClipboard`：実務では **S3-1 で Copilot が返した指名リストをブラウザから `Ctrl + C` してそのまま実行**できます（`App.config` を含めても既定 `-MaskSecrets $true` でパスワード等は自動マスクされます）。
+> - よく使う任意オプション：`-SplitFiles`（個別 `.txt` 出力）、`-OutputDirectory`（出力先変更）、`path:開始行-終了行`（巨大コードビハインド／ViewModel の部分抜粋）。
+
 <details>
 <summary>👀 生成された <code>nominated_sources_utf8.txt</code>（実測 20.3 KB / 20,792 bytes）の主要抜粋と行番号 <code>Lxx</code></summary>
 

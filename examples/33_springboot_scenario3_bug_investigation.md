@@ -101,6 +101,11 @@ src/main/resources/application.yml
 .\scripts\Convert-SourceToUtf8Text.ps1 -ProjectRoot $projectRoot -Paths $nominated
 ```
 
+> **引数の解説 ＆ 自分のPJへ適用するときに変える箇所**：
+> - `-ProjectRoot`（別名 `-SolutionRoot`）：**自分のSpring Bootリポジトリのルート**（例：`"C:\Work\my-spring-app"`）へ書き換えます。
+> - `-Paths $nominated`（または `-UseClipboard`）：実務では **S3-1 の回答を `Ctrl + C` でそのままコピー**して `-UseClipboard` で実行するのが最速です（`application.yml` / `.properties` を含めても既定 `-MaskSecrets $true` でパスワード等は自動マスクされます）。
+> - **ExecutionPolicy 制限環境（VDI等）の場合**：`$nominated | Set-Clipboard` 後に `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Convert-SourceToUtf8Text.ps1 -ProjectRoot "C:\Work\my-spring-app" -UseClipboard` を実行してください。
+
 **実際の実行ログ（実測値）**：
 ```text
 === 変換ファイル内訳 (UTF-8 BOMなし) ===

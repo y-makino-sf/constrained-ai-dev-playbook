@@ -196,7 +196,11 @@ constrained-ai-dev-playbook/
     ├── 30_springboot_onboarding.md                  # 30系 Spring Boot オンボーディング（ProcureFlow.Boot 練習キット＋Step 0）
     ├── 31_springboot_scenario1_reverse_design.md    # 31系 Spring Boot シナリオ1：逆引き設計書・チェックシート精査
     ├── 32_springboot_scenario2_unit_test_4way.md    # 32系 Spring Boot シナリオ2：単体テスト4点突合
-    └── 33_springboot_scenario3_bug_investigation.md # 33系 Spring Boot シナリオ3：ファイル指名型の不具合調査・最小修正
+    ├── 33_springboot_scenario3_bug_investigation.md # 33系 Spring Boot シナリオ3：ファイル指名型の不具合調査・最小修正
+    └── scripts/
+        ├── Setup-10MvcPracticeKit.ps1               # 10系 MVC 練習キット一括生成スクリプト
+        ├── Setup-20WpfPracticeKit.ps1               # 20系 WPF 練習キット一括生成スクリプト
+        └── Setup-30SpringBootPracticeKit.ps1        # 30系 Spring Boot 練習キット一括生成スクリプト
 ```
 
 ### 困りごと別・逆引きガイド
