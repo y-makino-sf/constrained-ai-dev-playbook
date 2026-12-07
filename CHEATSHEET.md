@@ -685,6 +685,7 @@ Copilotがプロンプト1で5〜8ファイルを指名した際、以下の相�
 | [`docs/04_reverse-design-verification.md`](docs/04_reverse-design-verification.md) | シナリオ1詳細：逆引き詳細設計書・大量チェックシートを区分A/B/Cへ一括トリアージする実践手順 |
 | [`docs/05_unit-test-4way-verification.md`](docs/05_unit-test-4way-verification.md) | シナリオ2詳細：単体テスト「すべてを疑う4点突合」と5区分判定（①〜⑤）の完全運用マニュアル |
 | [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) | シナリオ3詳細：ファイル指名型の不具合調査と既存作法（DIなし/DbManager/CodeBehind等）厳守の最小差分修正 |
+| [`docs/07_pm-stakeholder-assurance-guide.md`](docs/07_pm-stakeholder-assurance-guide.md) | **【PM・関係者向け】** 品質担保・安全性・生産性の解説ガイド（専門用語なし・FAQ・5分説明テンプレ付） |
 | [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) | C# MVC/WPF対応ソース構造リスト（`raw_index.txt`）抽出スクリプト本体 |
 | [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) | 指名ソース一式のBOMなしUTF-8 `.txt` 変換（結合／個別・行番号付与・機密マスク・サイズ警告付き）本体 |
 | [`examples/00_onboarding_hands_on_sample.md`](examples/00_onboarding_hands_on_sample.md) | **【超入門ハンズオン版】** たった3ファイル・3ケースで基本の流れを体験できる10分お試し練習キット付きサンプル |

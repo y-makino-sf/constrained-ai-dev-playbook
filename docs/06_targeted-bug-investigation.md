@@ -1,6 +1,6 @@
 # 第6章（シナリオ3）：ファイル指名型の不具合原因調査と既存アーキテクチャを崩さない最小差分修正
 
-> **ナビゲーション**：[トップ（README）](../README.md) ｜ [1ページ実作業チートシート](../CHEATSHEET.md) ｜ [← 前章：第5章（シナリオ2）](05_unit-test-4way-verification.md)
+> **ナビゲーション**：[トップ（README）](../README.md) ｜ [1ページ実作業チートシート](../CHEATSHEET.md) ｜ [← 前章：第5章（シナリオ2）](05_unit-test-4way-verification.md) ｜ [次章：第7章 PM・ステークホルダー向け解説ガイド →](07_pm-stakeholder-assurance-guide.md)
 >
 > **関連リファレンス**：[第1章：設計思想とPM合意](01_concept-and-pm-alignment.md) ｜ [第2章：コンテキスト圧縮・前処理](02_context-optimization.md) ｜ [第3章：ASP.NET MVC / WPF 重点検証観点](03_csharp-architecture-playbook.md) ｜ [MVC実践サンプル（OrderFlow.Web）](../examples/sample_mvc_analysis_and_4way.md) ｜ [WPF実践サンプル（WarehouseClient.Wpf）](../examples/sample_wpf_analysis_and_4way.md)
 
@@ -382,8 +382,10 @@ decimal qty = row.IsNull("AVAILABLE_QTY") ? 0m : Convert.ToDecimal(row["AVAILABL
 | 逆引き詳細設計書やAI生成の大量チェックシートを精査したい | **シナリオ1**（A/B/C 一括仕分け） | [第4章（シナリオ1）](04_reverse-design-verification.md) |
 | 単体テストNG・未確認ケースを設計書・証跡・ソースの4点で検証したい | **シナリオ2**（4点突合・5区分判定） | [第5章（シナリオ2）](05_unit-test-4way-verification.md) |
 | 結合テスト・運用保守の不具合原因を特定し既存作法のまま最小修正したい | **シナリオ3**（ファイル指名型調査＆最小差分修正） | **本章（第6章）** |
+| PM・品質管理・顧客へ本手法の安全性・品質担保・生産性を説明し導入合意を取りたい | **関係者向け解説＆説明テンプレ** | [第7章：PM・ステークホルダー向け「品質担保・安全性・生産性」解説ガイド](07_pm-stakeholder-assurance-guide.md) |
 | 実作業中にコマンドとプロンプトだけを1秒でコピペしたい | **全シナリオ統合チートシート** | [CHEATSHEET.md](../CHEATSHEET.md) |
 
-> **完全版エンドツーエンド実践サンプル**：
+> **次章＆完全版エンドツーエンド実践サンプル**：
+> - 次章：[第7章：PM・ステークホルダー向け「品質担保・安全性・生産性」解説ガイド](07_pm-stakeholder-assurance-guide.md)
 > - ASP.NET MVC（`OrderFlow.Web`）の実例：[sample_mvc_analysis_and_4way.md](../examples/sample_mvc_analysis_and_4way.md)
 > - WPF（`WarehouseClient.Wpf`）の実例：[sample_wpf_analysis_and_4way.md](../examples/sample_wpf_analysis_and_4way.md)

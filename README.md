@@ -22,6 +22,14 @@
 
 ---
 
+> [!NOTE]
+> ### 🛡️ PM・上長・品質管理（PMO）・ステークホルダーの方へ（チーム導入検討・説明資料）
+> 「AIは嘘をつくのでは？」「丸投げで品質が下がらないか？」といった懸念に対し、専門用語を使わずに **4つの安全装置・品質トレーサビリティ・工数削減の仕組み・FAQ・5分説明テンプレート** をまとめた解説書を用意しています。
+>
+> 👉 **[第7章：PM・ステークホルダー向け「品質担保・安全性・生産性」解説ガイド（docs/07_pm-stakeholder-assurance-guide.md）](docs/07_pm-stakeholder-assurance-guide.md)**
+
+---
+
 ## 1. 背景：非制約環境と制約環境の断絶、そして「非対称AIによるAI疲れ」
 
 世の中で語られるAI駆動開発の多くは、Claude Code・GitHub Copilot Agent・Cursor のように「ローカルリポジトリ全走査・CLI自律実行・外部AI利用自由」な **非制約環境（Unconstrained Environment）** を前提としています。
@@ -164,7 +172,8 @@ constrained-ai-dev-playbook/
 │   ├── 03_csharp-architecture-playbook.md     # 第3章：ASP.NET MVC / WPF別の指名パターンと重点検証ポイント
 │   ├── 04_reverse-design-verification.md      # 第4章（シナリオ1）：逆引き詳細設計書・チェックシート一括精査
 │   ├── 05_unit-test-4way-verification.md      # 第5章（シナリオ2）：解析レポート起点＋単体テスト4点突合
-│   └── 06_targeted-bug-investigation.md       # 第6章（シナリオ3）：ファイル指名型原因調査と最小差分修正
+│   ├── 06_targeted-bug-investigation.md       # 第6章（シナリオ3）：ファイル指名型原因調査と最小差分修正
+│   └── 07_pm-stakeholder-assurance-guide.md   # 第7章：PM・関係者向け 品質担保・安全性・生産性解説＆FAQ・説明テンプレ
 ├── scripts/
 │   ├── Extract-CSharpSourceIndex.ps1          # C# MVC/WPF対応ソース構造リスト（raw_index.txt）抽出
 │   └── Convert-SourceToUtf8Text.ps1           # 指名ソース一式の行番号付きBOMなしUTF-8 .txt変換・機密マスク
@@ -187,6 +196,7 @@ constrained-ai-dev-playbook/
 | 上流AI製の逆引き詳細設計書・不整合チェックシートを一括精査（区分A/B/C）したい | [`docs/04_reverse-design-verification.md`](docs/04_reverse-design-verification.md) |
 | 単体テスト結果（NG/未確認）を「すべてを疑う4点突合」で5区分（①〜⑤）判定したい | [`docs/05_unit-test-4way-verification.md`](docs/05_unit-test-4way-verification.md) |
 | 不具合原因を行単位で特定し、既存アーキテクチャを壊さない最小差分修正とデグレ点検を行いたい | [`docs/06_targeted-bug-investigation.md`](docs/06_targeted-bug-investigation.md) |
+| AIに懐疑的なPM・品質管理・顧客へ「なぜ丸投げではなく安全に品質と生産性が上がるのか」を説明・合意形成したい | [`docs/07_pm-stakeholder-assurance-guide.md`](docs/07_pm-stakeholder-assurance-guide.md) |
 | ソリューション全体の軽量インデックス（`raw_index.txt`）を抽出するスクリプト本体を見る | [`scripts/Extract-CSharpSourceIndex.ps1`](scripts/Extract-CSharpSourceIndex.ps1) |
 | 指名された5〜8ファイルをBOMなしUTF-8 `.txt`（行番号・サイズ警告・機密マスク付）へ変換するスクリプト本体を見る | [`scripts/Convert-SourceToUtf8Text.ps1`](scripts/Convert-SourceToUtf8Text.ps1) |
 | ASP.NET MVC（`OrderFlow.Web`）での初回解析〜4点突合〜最小修正の通し実例を見たい（**実戦フルスペック版［MVC］**） | [`examples/sample_mvc_analysis_and_4way.md`](examples/sample_mvc_analysis_and_4way.md) |
