@@ -1,0 +1,14 @@
+# Swarm orchestration & temporary working files (never commit)
+PROGRESS.md
+_research_notes.md
+_PROMPT*
+_tmp/
+*.tmp
+*.bak
+
+# OS & Editor metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/
